@@ -1,0 +1,73 @@
+# NTUT iStudy Redesign — Technical Reference
+
+> Single-file browser userscript (`script.user.js`, v1.2.0) modernizing National Taipei University of Technology's iStudy LMS (`https://istudy.ntut.edu.tw/*`) with shadcn/ui Zinc theming, native PDF viewing, performance/power fixes, collapsible sidebar navigation, and current-semester filtering.
+
+## Overview
+
+- **Target Host**: `https://istudy.ntut.edu.tw/*`
+- **Injection Timing**: `@run-at document-start` (`@grant unsafeWindow`)
+- **Runtime Dependencies**: None (100% vanilla ES2022 JavaScript + injected CSS)
+- **Safe Escape Hatch**: Append `?ntut_legacy=1` to any URL to bypass all script modifications
+
+## Repository Files
+
+| File | Role |
+| --- | --- |
+| `script.user.js` | Complete userscript containing Modules 1–5, sidebar enhancements, and semester filtering |
+| `README.md` | Human-facing project overview, installation, and configuration guide |
+| `llms.txt` | Compact LLM discovery card |
+| `llms-full.txt` | Detailed technical reference for LLM consumption |
+| `LICENSE` | MIT License |
+| `.gitignore` | Ignores OS metadata, editor configs, logs, caches, and temp scripts |
+
+## Architecture & Modules (`script.user.js`)
+
+### Preferences & Cross-Frame Sync
+- **Storage Key**: `ntut_modern_prefs_v1` in `localStorage`
+- **Default Schema (`DEFAULT_PREFS`)**:
+  - `theme`: `'dark'` (`'dark' | 'light'`)
+  - `pdfInvert`: `false` (CSS filter `invert(0.9) hue-rotate(180deg)` on PDF iframe)
+  - `throttleHeartbeat`: `true` (relaxes `touchSession` from 30s to 120s when `document.hidden`)
+  - `pauseReadingHidden`: `false` (optionally skips `setReading('end', ...)` while hidden)
+  - `filterCurrentSemester`: `true` (hides non-current-semester rows on `my_homework.php` and `my_exam.php`)
+  - `collapsedSections`: `{}` (`{ [sectionKey]: boolean }` default collapse states for sidebar sections)
+  - `knownSections`: `{}` (`{ [sectionKey]: string }` discovered sidebar section IDs and titles)
+- **Sync Mechanism**: Combines native `storage` events with `NTUT_PREFS_UPDATED` `postMessage` relayed recursively by the top frameset (`relayPrefsToFrames`) across all same-origin frames (`mooc_sysbar`, `s_sysbar`, `s_catalog`, `pathtree`, `s_main`).
+
+### Root Paint Shield & Frame Veil
+- `applyRootPaintShield()` sets root background (`#09090b` or `#ffffff`) and `color-scheme` at `document-start` to prevent white flashes.
+- `setupParentFrameVeil()` and `setupChildFrameVeil()` coordinate `NTUT_FRAME_VEIL` / `NTUT_FRAME_REVEAL` messages during child frame navigation.
+- Rich-text editor frames (`.cke_editable`, `#tinymce`) are explicitly excluded via `isRichTextEditorDoc()`.
+
+### Module 1: Top Frameset Shell (`/learn/index.php`, `/teach/index.php`)
+- Syncs `#envClassRoom` border color (`#27272a` dark / `#e4e4e7` light).
+- Auto-fits `#envStudent` row height to `mooc_header.php` content via `NTUT_FIT_HEADER` and patched `uw.refresh`.
+- Implements Zen Mode (`NTUT_MODERN_ZEN`, `NTUT_MODERN_ZEN_QUERY`, `NTUT_MODERN_ZEN_STATE`) by saving and collapsing `#envStudent`, `#envMooc`, and `#envClassRoom` to `0,*`.
+
+### Module 2: Online Heartbeat Throttling (`/online/online.php`)
+- Wraps `uw.touchSession` to skip background calls within a 120,000 ms window when `document.hidden && prefs.throttleHeartbeat`.
+- Triggers an immediate heartbeat on `visibilitychange` when returning to foreground after >= 30s.
+
+### Module 3: Pathtree Sync XHR Fix (`/learn/path/pathtree.php`)
+- Replaces `uw.setReading` so POSTs to `/mooc/controllers/course_ajax.php` (`action: 'setReading'`) run with `async: true` instead of blocking the main thread synchronously every 60 seconds.
+- Optionally skips `'end'` updates when `document.hidden && prefs.pauseReadingHidden`.
+
+### Module 4: Site-Wide shadcn/ui Zinc Styling, Sidebar & Semester Filter
+- `applyShadcnTheme()` injects `#ntut-shadcn-css` using Zinc tokens (`--background`, `--foreground`, `--card`, `--muted`, `--secondary`, `--accent`, `--border`, `--input`, `--ring`, `--link`), with targeted overrides for `mooc_sysbar.php`, `mooc_header.php`, `manifest.php`, `pathtree.php`, forums, tables, and forms.
+- `setupSidebarEnhancements()` (`mooc_sysbar.php`):
+  - Wraps each `.section > h2` with a chevron toggle button (`.ntut-sec-toggle`) and toggles `.ntut-collapsed` on `.section`.
+  - Watches `#moocSidebar` with a `MutationObserver` so server-side `parseSysbar()` rebuilds preserve collapse buttons, default collapsed states, and the docked footer.
+  - Appends `#ntut-sidebar-footer` ("插件設定") and mounts `#ntut-settings-panel` (`position: fixed; inset: 0`) inside the sidebar frame so settings changes never unload `s_main` video or PDF content.
+- `setupSemesterCourseFilter()` (`/learn/my_homework.php`, `/learn/my_exam.php`):
+  - `getCurrentSemesterCode()` computes ROC academic semester (`year - 1911 + '1'` for Aug–Dec, `year - 1912 + '1'` for Jan, `year - 1912 + '2'` for Feb–Jul).
+  - Parses `/^(\d{2,3}[12])(?:_|\b)/` from the course-name column in `.box2 > .content .data2 table.subject tbody > tr`, toggles `.ntut-sem-hidden` on non-matching rows, and renders `#ntut-sem-banner` with a temporary show-all toggle button.
+
+### Module 5: Native PDF Viewer Takeover (`/learn/path/viewPDF.php`)
+- Intercepts `Document.prototype.addEventListener` (`webViewerLoad`) and `window.Worker` (`/mooc/public/js/pdf.worker.js`) so legacy PDF.js 1.9.426 never boots.
+- Fetches `uw.DEFAULT_URL` with `credentials: 'include'`, validates `%PDF-` header, and mounts a `Blob` URL inside an `<iframe class="np-native-frame">` (`#view=FitH`).
+- Respects `uw.Download == 0` contextmenu restrictions, supports `F` / `Esc` Zen Mode shortcuts, and provides a fallback button to reload with `?ntut_legacy=1`.
+
+## Roadmap
+
+- Add dark/light mode preview screenshots to `README.md`
+- Consider optional semester grouping inside `#selcourse` dropdown

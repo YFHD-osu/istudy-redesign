@@ -1,0 +1,16 @@
+# NTUT iStudy Redesign
+
+> A zero-bloat userscript that modernizes NTUT iStudy (`istudy.ntut.edu.tw`) with a shadcn/ui Zinc design system, native PDF viewer takeover, power-saving patches, collapsible sidebar sections, and automatic current-semester filtering.
+
+## About
+
+NTUT iStudy Redesign is a single-file Tampermonkey/Violentmonkey userscript (`script.user.js`) that runs at `document-start` across `https://istudy.ntut.edu.tw/*`. It replaces outdated legacy styling with pure-CSS Zinc dark/light tokens, swaps the 2017 PDF.js worker for the browser's built-in PDF viewer, eliminates 60-second synchronous XHR UI freezes, and adds an in-sidebar settings panel (`插件設定`) plus automatic ROC semester filtering on homework and exam overview pages.
+
+- Author: YFHD-osu
+- Match: `https://istudy.ntut.edu.tw/*`
+- License: MIT
+
+## Docs
+
+- Full technical reference: [llms-full.txt](llms-full.txt)
+- Main script: [script.user.js](script.user.js)
