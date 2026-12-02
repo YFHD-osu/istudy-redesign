@@ -1,0 +1,349 @@
+html,
+body:not(.cke_editable):not(#tinymce) {
+  background-color: var(--background) !important;
+  background-image: none !important;
+  color: var(--foreground) !important;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+/* 清除舊版 HTML bgcolor 行內背景污染 */
+body[bgcolor] {
+  background-color: var(--background) !important;
+}
+table[bgcolor],
+tr[bgcolor],
+td[bgcolor],
+th[bgcolor] {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+/* 極簡捲軸 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+hr {
+  border: 0 !important;
+  border-top: 1px solid var(--border) !important;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 3px;
+}
+a:hover {
+  opacity: 0.9;
+}
+
+/* 修正站內低對比文字類別（common.css / wm.css） */
+.lcms-title-text,
+.lcms-title-text-no-padding,
+.lcms-title-text-top-padding,
+.lcms-table-th-text_dark,
+.font-dark,
+.cssMyHead {
+  color: var(--foreground) !important;
+}
+.font-gray,
+.font-gray-dark,
+.lcms-table-td-text_gray,
+.lcms-checkbox-text,
+.lcms-radio-text,
+.muted {
+  color: var(--muted-foreground) !important;
+}
+
+/* shadcn 風格卡片與區塊（單層底色，避免雙層色塊） */
+.box1 {
+  background-color: transparent !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+.box1.navbar-fixed-top {
+  background-color: var(--background) !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--foreground) !important;
+}
+.box1 > .title,
+.box1 > .title > .bread-navi,
+.box1 .bread-crumb,
+.box1 .bread-crumb span {
+  color: var(--foreground) !important;
+}
+
+.box1 > .content,
+.esn-box-main,
+.esn-box-append,
+.lcms-tab-content,
+.lcms-box-iframe,
+.lcms-item,
+.well,
+.panel,
+.card,
+.box2,
+.data1,
+.data2,
+.data3 .main,
+.data3 .reply,
+.data3 .note,
+.data4,
+.data7,
+.data8,
+.mooc-nav-list,
+.slt-active,
+.dropdown-menu {
+  background-color: var(--card) !important;
+  background-image: none !important;
+  color: var(--card-foreground) !important;
+  border-color: var(--border) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: none !important;
+}
+
+/* 卡片內層子區塊統一透明，消除巢狀雙層色塊 */
+.box1 > .content .box2,
+.box1 > .content .data2,
+.box2 > .content,
+.box2 .data2,
+.esn-box-main .table,
+.esn-box-append .table,
+.lcms-item .author,
+.lcms-item .share,
+.lcms-item .info,
+.data1 > .file,
+.data3 .bottom-tmp > .file,
+.paginate-toolbar,
+.paginate-toolbar tr,
+.paginate-toolbar td,
+.paginate-btn {
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+
+.lcms-main-gray,
+.lcms-title-table,
+.lcms-title-box,
+.box2 .func-title > .element,
+.box1 > .operate > .message,
+.data8 .calendar-list .datebar,
+.photo-3l,
+.photo-2l,
+.photo-xl,
+.photo-l,
+.photo-s {
+  background-color: var(--muted) !important;
+  background-image: none !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+
+/* 討論區／公告列表（forum.css）：移除橘條、白底白邊與暗色數據字 */
+.box2 > .title-bar > .data2 > .subject > tbody > tr {
+  background-color: var(--muted) !important;
+  color: var(--muted-foreground) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.box2 > .title-bar > .data2 > .subject > tbody > tr > td > div {
+  color: var(--muted-foreground) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+.data2 .subject tr,
+.data2 .subject tr:last-child {
+  background-color: transparent !important;
+  color: var(--foreground) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.data2 .subject tr:hover,
+.content > .data2 > .subject tr:hover {
+  background-color: var(--ntut-surface-hover) !important;
+}
+.data2 #news-tpc.no-data tr:hover {
+  background-color: transparent !important;
+  color: var(--foreground) !important;
+}
+.data2 .special th,
+.data2 .special td {
+  border-color: var(--border) !important;
+}
+.data2 .special th > .title,
+.data2 .special td > .title,
+.data2 #news-tpc tr:hover {
+  color: var(--foreground) !important;
+}
+.data2 .subject th > .amount,
+.data2 .subject th > .like,
+.data2 .subject th > .date,
+.data2 .subject th > .reply,
+.data2 .subject td > .amount,
+.data2 .subject td > .like,
+.data2 .subject td > .date,
+.data2 .subject td > .reply,
+.data2 .special td > .summary,
+.data2 .special td > .author,
+.data2 .special td > .date,
+.data2 .special td > .hits,
+.data2 .special td > .readed,
+.data2 .special td > .like,
+.floor {
+  color: var(--muted-foreground) !important;
+}
+
+/* 討論區頁籤與側欄選單 */
+.nav-tabs,
+.nav-orange,
+.nav-forum-orange {
+  background-color: transparent !important;
+  border-color: var(--border) !important;
+}
+.nav-tabs > li > a,
+.nav-forum-orange > li > a,
+.mooc-nav-list > li > a {
+  background-color: transparent !important;
+  color: var(--muted-foreground) !important;
+  border-color: var(--border) !important;
+}
+.nav-tabs > .active > a,
+.nav-tabs > .active > a:hover,
+.nav-orange > .active > a,
+.nav-forum-orange > .active > a,
+.mooc-nav-list > .active > a,
+.mooc-nav-list > .active > a:hover {
+  background-color: var(--secondary) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+.search-form .search-btn {
+  background: transparent !important;
+  border: 0 !important;
+}
+.search-form .icon-search,
+.btn .icon-search {
+  filter: var(--ntut-icon-filter-85);
+}
+
+/* shadcn 資料表格 */
+.cssTable,
+table.table:not(.subject) {
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: none !important;
+}
+table.table.subject {
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.cssTrHead,
+.cssTable th,
+table.table thead th,
+.esn-box .table thead th,
+.esn-box-main .table thead th,
+.esn-box-append .table thead th {
+  background-color: var(--muted) !important;
+  background-image: none !important;
+  color: var(--muted-foreground) !important;
+  border-color: var(--border) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  text-shadow: none !important;
+}
+
+.cssTrEvn,
+.cssTrOdd,
+.cssTable td,
+table.table td {
+  background-color: transparent !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+
+.cssTable tr:hover > td,
+table.table:not(.subject) tbody tr:hover > td {
+  background-color: var(--ntut-surface-hover) !important;
+}
+
+/* shadcn 按鈕規範 */
+button:not(.cke_button):not(.ntut-raw-btn),
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+.btn,
+.cssBtn,
+.button {
+  background-color: var(--secondary) !important;
+  background-image: none !important;
+  color: var(--secondary-foreground) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: calc(var(--radius) - 2px) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 5px 12px !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  cursor: pointer;
+}
+button:not(.cke_button):not(.ntut-raw-btn):hover,
+input[type="button"]:hover,
+input[type="submit"]:hover,
+input[type="reset"]:hover,
+.btn:hover,
+.cssBtn:hover,
+.button:hover {
+  background-color: var(--accent) !important;
+  opacity: 0.92;
+}
+input[type="submit"],
+.btn-primary {
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+  border-color: var(--primary) !important;
+}
+
+/* shadcn 表單輸入框與選單 */
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="search"],
+input[type="number"],
+input[type="url"],
+input:not([type]),
+select,
+textarea {
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
+  border: 1px solid var(--input) !important;
+  border-radius: calc(var(--radius) - 2px) !important;
+  padding: 5px 9px !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--primary);
+}
+
+:is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+}

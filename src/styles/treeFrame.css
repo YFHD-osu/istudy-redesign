@@ -1,0 +1,84 @@
+/* 教材目錄（manifest.php / pathtree.php）：消除白條、雙層底與白底白字 */
+.box1,
+.box1 > .content,
+.box1 .abreast,
+.box1 .abreast .abreast-cell,
+#treePanel,
+#CGroup,
+table,
+td {
+  background-color: var(--background) !important;
+  background-image: none !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+  box-shadow: none !important;
+}
+#toolbar {
+  display: none !important;
+}
+#learn-progress,
+#treePanel,
+#CGroup {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#toolbar .icon-close-hr {
+  filter: var(--ntut-icon-filter-88);
+  border-radius: 4px;
+}
+#learn-progress .progress {
+  background-color: var(--secondary) !important;
+  background-image: none !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 9999px !important;
+}
+#progressBar-text {
+  color: var(--foreground) !important;
+  font-weight: 600 !important;
+}
+.step-process2 > li {
+  background-color: transparent !important;
+  color: var(--muted-foreground) !important;
+  border-radius: calc(var(--radius) - 2px) !important;
+  margin: 2px 4px !important;
+}
+.step-process2 > li:hover {
+  background-color: var(--accent) !important;
+}
+.step-process2 > li.selected,
+.step-process2 > li.selected:hover {
+  background-color: var(--secondary) !important;
+}
+.step-process2 > li.title,
+.step-process2 > li.title:hover {
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
+}
+.step-process2 > li > span a,
+.step-process2 > li > span a div {
+  color: var(--muted-foreground) !important;
+  background: transparent !important;
+  text-decoration: none !important;
+}
+.step-process2 > li:hover > span a,
+.step-process2 > li:hover > span a div,
+.step-process2 > li.selected > span a,
+.step-process2 > li.selected > span a div,
+.step-process2 > li.title > span a {
+  color: var(--foreground) !important;
+  background: transparent !important;
+}
+.step-process li {
+  border-left-color: var(--border) !important;
+  color: var(--muted-foreground) !important;
+}
+.step-process li .data .section {
+  color: var(--muted-foreground) !important;
+}
+.step-process li .data .title {
+  color: var(--foreground) !important;
+}
+.step-process .selected .data .title,
+.step-process li:hover .data .title {
+  color: var(--link) !important;
+}

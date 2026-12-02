@@ -1,0 +1,17 @@
+{
+  "name": "istudy-redesign",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A zero-bloat userscript that modernizes NTUT iStudy with a shadcn/ui Zinc theme, native PDF viewing, and power-saving fixes.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "watch": "vite build --watch",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0",
+    "vite-plugin-monkey": "^6.0.0"
+  }
+}

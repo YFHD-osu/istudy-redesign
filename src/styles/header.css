@@ -1,0 +1,188 @@
+/* 頂部導覽列（mooc_header.php）：覆蓋 .lcms-header .title 白底、防止窄視窗重疊並貼齊實際高度 */
+html,
+body,
+.header,
+.navbar,
+.navbar-inner,
+.wm-content,
+.wm-content .container,
+.lcms-header,
+.lcms-header .title,
+.lcms-header .title .narrow,
+.wm-content .lcms-header .title,
+.wm-content .lcms-header .title .narrow {
+  background-color: var(--background) !important;
+  background-image: none !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+  box-shadow: none !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+.wm-content .lcms-header .title .narrow {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding-right: 8px !important;
+}
+.wm-content .toggle-arrow {
+  border-color: transparent transparent transparent var(--border) !important;
+  flex-shrink: 0;
+}
+.wm-content .sidebar-toggle {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  float: none !important;
+}
+.wm-content .lcms-header .logo {
+  float: none !important;
+  flex: 0 1 220px !important;
+  min-width: 110px !important;
+  width: auto !important;
+  background-size: contain !important;
+  background-position: left center !important;
+}
+.wm-content .lcms-header .tools {
+  position: static !important;
+  margin-left: auto !important;
+  flex: 0 0 auto !important;
+}
+.wm-content .lcms-header .tools .profile .nav {
+  display: flex !important;
+  flex-direction: row-reverse !important;
+  align-items: center !important;
+  height: 49px !important;
+  margin: 0 !important;
+}
+.wm-content .lcms-header .tools .profile .nav > li {
+  float: none !important;
+  line-height: 49px !important;
+  padding-left: 10px !important;
+  white-space: nowrap !important;
+}
+.wm-content .lcms-header .tools .profile .nav > li > select#language {
+  top: 0 !important;
+}
+.lcms-header .tools .profile,
+.lcms-header .tools .profile .nav > li > a,
+.lcms-header .tools .profile .nav > li > span,
+.wm-content .lcms-header .tools .profile .nav > li > a,
+.wm-content .lcms-header .tools .profile .nav .user-info,
+.wm-content .lcms-header .tools .profile .nav > .user > .user-inner > .name {
+  color: var(--foreground) !important;
+  text-shadow: none !important;
+}
+.lcms-header .tools .profile .nav > li > a:hover,
+.lcms-header .tools .profile .nav > li > a:focus,
+.wm-content .lcms-header .tools .profile .nav > li > a:hover {
+  background-color: var(--accent) !important;
+  color: var(--foreground) !important;
+  text-decoration: none !important;
+  border-radius: calc(var(--radius) - 2px) !important;
+}
+.lcms-header .tools .profile .nav > .divider,
+.wm-content .lcms-header .tools .profile .nav > .divider,
+.wm-content .lcms-header .tools .profile .nav > .user > .divider {
+  border-right-color: var(--border) !important;
+}
+.nav-bottom-line,
+.courseinfo-bottom-line > div:first-child,
+.courseinfo-bottom-line > div:first-child + div {
+  border-top-color: var(--border) !important;
+}
+.courseinfo {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 0 12px !important;
+  height: 40px !important;
+  margin-top: 0 !important;
+  color: var(--foreground) !important;
+}
+.courseinfo > .left {
+  float: none !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  line-height: 40px !important;
+  margin-top: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.courseinfo .coursename {
+  color: var(--foreground) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
+}
+.ntut-hdr-icon-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: calc(var(--radius) - 2px) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--muted-foreground) !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
+}
+.ntut-hdr-icon-btn[hidden] {
+  display: none !important;
+}
+.ntut-hdr-icon-btn:hover {
+  background-color: var(--accent) !important;
+  color: var(--foreground) !important;
+}
+.ntut-hdr-icon-btn svg {
+  width: 16px !important;
+  height: 16px !important;
+  display: block !important;
+}
+.courseinfo > .right {
+  float: none !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: 0 1 auto !important;
+  top: 0 !important;
+  margin: 0 !important;
+  line-height: 40px !important;
+  height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  white-space: nowrap !important;
+}
+.courseinfo .coursenum {
+  width: auto !important;
+  float: none !important;
+}
+.courseinfo .coursenum .coursecount,
+.courseinfo .courseteacher {
+  color: var(--muted-foreground) !important;
+}
+.courseinfo .courseteacher {
+  float: none !important;
+  max-width: 240px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.lcms-header .logo {
+  filter: var(--ntut-logo-filter);
+}
+.wm-content .sidebar-toggle .icon-toggle,
+.personal-setup {
+  filter: var(--ntut-icon-filter-85);
+}

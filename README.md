@@ -9,6 +9,8 @@
 
 **A zero-bloat userscript that modernizes NTUT iStudy with a shadcn/ui Zinc theme, native PDF viewing, and power-saving fixes.**
 
+[![Install to Tampermonkey](https://img.shields.io/badge/Install%20to-Tampermonkey-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://github.com/YFHD-osu/istudy-redesign/releases/latest/download/script.user.js)
+
 [Quick Start](#-quick-start) · [Features](#-features) · [Tech Stack](#️-tech-stack) · [Roadmap](#️-roadmap)
 
 <!-- Preview screenshot placeholder: add assets/preview.png and replace this comment when available -->
@@ -46,7 +48,10 @@
 ## 🚀 Quick Start
 
 1. Install a userscript manager such as [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
-2. Create a new script and paste the contents of [`script.user.js`](script.user.js) (or open the raw file from your fork to install).
+2. Click the button below to install the latest release directly (auto-updates via GitHub Releases):
+
+   [![Install to Tampermonkey](https://img.shields.io/badge/Install%20to-Tampermonkey-00485B?style=for-the-badge&logo=tampermonkey&logoColor=white)](https://github.com/YFHD-osu/istudy-redesign/releases/latest/download/script.user.js)
+
 3. Visit `https://istudy.ntut.edu.tw/learn/index.php` — the theme, collapsible sidebar, and settings trigger at the bottom-left load automatically.
 
 <details>

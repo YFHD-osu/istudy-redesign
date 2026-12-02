@@ -1,0 +1,740 @@
+:root,
+#videoplayer {
+  --vp-background: #09090b;
+  --vp-foreground: #fafafa;
+  --vp-card: #111114;
+  --vp-card-foreground: #fafafa;
+  --vp-popover: #18181b;
+  --vp-popover-foreground: #fafafa;
+  --vp-primary: #fafafa;
+  --vp-primary-foreground: #18181b;
+  --vp-secondary: #27272a;
+  --vp-secondary-foreground: #fafafa;
+  --vp-muted: #27272a;
+  --vp-muted-foreground: #a1a1aa;
+  --vp-accent: #27272a;
+  --vp-accent-foreground: #fafafa;
+  --vp-border: #27272a;
+  --vp-ring: #d4d4d8;
+  --vp-radius: 0.5rem;
+}
+
+html,
+body {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  background-color: var(--vp-background) !important;
+  color: var(--vp-foreground) !important;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+#videoplayer {
+  position: relative !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background-color: var(--vp-background) !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  user-select: none;
+}
+
+.ntut-vp-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  background: var(--vp-background);
+  cursor: pointer;
+}
+
+.ntut-vp-stage[data-layout="ch1"] #channel2,
+.ntut-vp-stage[data-layout="ch2"] #channel1,
+.ntut-vp-stage[data-layout="ch1"] .ntut-vp-divider,
+.ntut-vp-stage[data-layout="ch2"] .ntut-vp-divider,
+.ntut-vp-stage[data-layout="pip"] .ntut-vp-divider {
+  display: none !important;
+}
+
+.ntut-vp-stage[data-layout="split"] #channel1 {
+  flex: 0 0 var(--vp-split-left, 50%) !important;
+}
+
+.ntut-vp-stage[data-layout="split"] #channel2 {
+  flex: 1 1 0% !important;
+}
+
+/* 雙螢幕分割垂直可拖曳分隔線 */
+.ntut-vp-divider {
+  position: relative;
+  flex: 0 0 12px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  z-index: 20;
+  touch-action: none;
+}
+
+.ntut-vp-divider::before {
+  content: "";
+  width: 2px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgba(161, 161, 170, 0.45);
+  transition: background-color 0.15s ease, height 0.15s ease, width 0.15s ease;
+}
+
+.ntut-vp-divider:hover::before,
+.ntut-vp-divider.dragging::before {
+  width: 3px;
+  height: 64px;
+  background: var(--vp-primary);
+}
+
+/* PiP 子母畫面模式 */
+.ntut-vp-stage[data-layout="pip"] {
+  padding: 0;
+}
+
+.ntut-vp-stage[data-layout="pip"] .ntut-vp-video.ntut-vp-main {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+}
+
+.ntut-vp-stage[data-layout="pip"] .ntut-vp-video.ntut-vp-pip {
+  position: absolute !important;
+  left: var(--vp-pip-x, auto) !important;
+  top: var(--vp-pip-y, auto) !important;
+  width: var(--vp-pip-w, 260px) !important;
+  height: var(--vp-pip-h, 146px) !important;
+  flex: none !important;
+  z-index: 35;
+  border-radius: var(--vp-radius);
+  border: 1px solid var(--vp-border);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.78);
+  cursor: grab;
+  touch-action: none;
+  transition: border-color 0.15s ease;
+}
+
+.ntut-vp-stage[data-layout="pip"] .ntut-vp-video.ntut-vp-pip:hover {
+  border-color: var(--vp-ring);
+}
+
+.ntut-vp-stage[data-layout="pip"] .ntut-vp-video.ntut-vp-pip.dragging {
+  cursor: grabbing;
+  border-color: var(--vp-primary);
+}
+
+/* PiP 調整大小外框與四角控制點 */
+.ntut-vp-pip-chrome {
+  display: none;
+  position: absolute;
+  left: var(--vp-pip-x, 0px);
+  top: var(--vp-pip-y, 0px);
+  width: var(--vp-pip-w, 260px);
+  height: var(--vp-pip-h, 146px);
+  z-index: 36;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.ntut-vp-stage[data-layout="pip"] .ntut-vp-pip-chrome {
+  display: block;
+}
+
+.ntut-vp-pip-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 37;
+}
+
+.ntut-vp-pip-handle::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 9999px;
+  background: var(--vp-primary);
+  border: 1px solid var(--vp-background);
+  opacity: 0;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.ntut-vp-pip-chrome:hover .ntut-vp-pip-handle::after,
+.ntut-vp-pip-chrome.resizing .ntut-vp-pip-handle::after,
+.ntut-vp-video.ntut-vp-pip:hover ~ .ntut-vp-pip-chrome .ntut-vp-pip-handle::after {
+  opacity: 0.9;
+}
+
+.ntut-vp-pip-handle:hover::after {
+  opacity: 1 !important;
+  transform: scale(1.2);
+}
+
+.ntut-vp-pip-handle[data-corner="nw"] {
+  top: -5px;
+  left: -5px;
+  cursor: nwse-resize;
+}
+
+.ntut-vp-pip-handle[data-corner="ne"] {
+  top: -5px;
+  right: -5px;
+  cursor: nesw-resize;
+}
+
+.ntut-vp-pip-handle[data-corner="sw"] {
+  bottom: -5px;
+  left: -5px;
+  cursor: nesw-resize;
+}
+
+.ntut-vp-pip-handle[data-corner="se"] {
+  bottom: -5px;
+  right: -5px;
+  cursor: nwse-resize;
+}
+
+/* 影片載入中轉圈動畫 */
+.ntut-vp-spinner-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.ntut-vp-spinner-overlay.visible {
+  opacity: 1;
+}
+
+.ntut-vp-spinner {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  border: 3px solid rgba(250, 250, 250, 0.2);
+  border-top-color: var(--vp-primary);
+  background: rgba(9, 9, 11, 0.45);
+  backdrop-filter: blur(4px);
+  animation: ntut-vp-spin 0.75s linear infinite;
+}
+
+@keyframes ntut-vp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ntut-vp-video {
+  position: relative !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  background: #000 !important;
+  border-radius: var(--vp-radius);
+  cursor: pointer;
+}
+
+/* 徹底隱藏原生瀏覽器影片控制列 */
+.ntut-vp-video::-webkit-media-controls,
+.ntut-vp-video::-webkit-media-controls-enclosure {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.ntut-vp-stage[data-layout="ch1"] #channel1,
+.ntut-vp-stage[data-layout="ch2"] #channel2 {
+  border-radius: 0;
+}
+
+.ntut-vp-stage[data-layout="ch1"],
+.ntut-vp-stage[data-layout="ch2"] {
+  padding: 0;
+  gap: 0;
+}
+
+#video_controller {
+  display: none !important;
+}
+
+/* shadcn/ui 浮動控制列（單列：播放 -> 進度條(Expanded) -> 時間 -> 音量 -> 速度 -> 下載） */
+#ntut-vc {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 10px;
+  border-radius: var(--vp-radius);
+  border: 1px solid var(--vp-border);
+  background: rgba(9, 9, 11, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--vp-foreground);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.65);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#videoplayer.ntut-vp-idle #ntut-vc {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+}
+
+#videoplayer.ntut-vp-idle,
+#videoplayer.ntut-vp-idle .ntut-vp-stage,
+#videoplayer.ntut-vp-idle #channel1,
+#videoplayer.ntut-vp-idle #channel2 {
+  cursor: none !important;
+}
+
+/* shadcn/ui Ghost Icon Button */
+.ntut-vp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: calc(var(--vp-radius) - 2px);
+  background: transparent;
+  color: var(--vp-foreground);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ntut-vp-btn:hover {
+  background: var(--vp-accent);
+  color: var(--vp-accent-foreground);
+}
+
+.ntut-vp-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--vp-background), 0 0 0 4px var(--vp-ring);
+}
+
+.ntut-vp-btn[aria-expanded="true"] {
+  background: var(--vp-accent);
+  border-color: var(--vp-border);
+}
+
+.ntut-vp-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* Expanded 播放進度條（shadcn/ui Slider 風格） */
+.ntut-vp-progress-wrap {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 80px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.ntut-vp-track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--vp-secondary);
+  overflow: hidden;
+  transition: height 0.12s ease;
+}
+
+.ntut-vp-progress-wrap:hover .ntut-vp-track,
+.ntut-vp-progress-wrap.dragging .ntut-vp-track {
+  height: 7px;
+}
+
+.ntut-vp-buffered {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: rgba(250, 250, 250, 0.22);
+  pointer-events: none;
+}
+
+.ntut-vp-played {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: var(--vp-primary);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.ntut-vp-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid var(--vp-primary);
+  background: var(--vp-background);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.12s ease;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.ntut-vp-progress-wrap:hover .ntut-vp-thumb,
+.ntut-vp-progress-wrap.dragging .ntut-vp-thumb {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.ntut-vp-tooltip {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: calc(var(--vp-radius) - 2px);
+  border: 1px solid var(--vp-border);
+  background: var(--vp-popover);
+  color: var(--vp-popover-foreground);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.1s ease;
+}
+
+.ntut-vp-progress-wrap:hover .ntut-vp-tooltip,
+.ntut-vp-progress-wrap.dragging .ntut-vp-tooltip {
+  opacity: 1;
+}
+
+/* 時間顯示按鈕（點擊切換目前時間 / 剩餘時間） */
+.ntut-vp-time-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--vp-radius) - 2px);
+  background: transparent;
+  color: var(--vp-muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ntut-vp-time-btn:hover {
+  background: var(--vp-accent);
+  color: var(--vp-foreground);
+}
+
+.ntut-vp-time-btn strong {
+  color: var(--vp-foreground);
+  font-weight: 500;
+}
+
+/* YouTube 風格可展開音量控制 */
+.ntut-vp-vol-wrap {
+  display: inline-flex;
+  align-items: center;
+  border-radius: calc(var(--vp-radius) - 2px);
+  transition: background-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.ntut-vp-vol-wrap.expanded {
+  background: rgba(39, 39, 42, 0.65);
+  padding-right: 8px;
+}
+
+.ntut-vp-vol-panel {
+  width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transition: width 0.18s ease, opacity 0.15s ease, margin-left 0.18s ease;
+  margin-left: 0;
+}
+
+.ntut-vp-vol-wrap.expanded .ntut-vp-vol-panel {
+  width: 76px;
+  opacity: 1;
+  margin-left: 4px;
+}
+
+.ntut-vp-vol-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 72px;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(250, 250, 250, 0.28);
+  outline: none;
+  cursor: pointer;
+}
+
+.ntut-vp-vol-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--vp-primary);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* Popover / DropdownMenu 容器 */
+.ntut-vp-menu-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ntut-vp-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  min-width: 136px;
+  padding: 4px;
+  border-radius: var(--vp-radius);
+  border: 1px solid var(--vp-border);
+  background: var(--vp-popover);
+  color: var(--vp-popover-foreground);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.75);
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ntut-vp-popover.open {
+  display: flex;
+}
+
+.ntut-vp-dl-popover {
+  min-width: 260px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 6px;
+}
+
+.ntut-vp-popover-label {
+  padding: 5px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vp-muted-foreground);
+  letter-spacing: 0.02em;
+}
+
+.ntut-vp-popover-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--vp-border);
+}
+
+.ntut-vp-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: calc(var(--vp-radius) - 3px);
+  background: transparent;
+  color: var(--vp-popover-foreground);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ntut-vp-menu-item:hover:not(:disabled) {
+  background: var(--vp-accent);
+  color: var(--vp-accent-foreground);
+}
+
+.ntut-vp-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ntut-vp-menu-item svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.ntut-vp-dl-item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+}
+
+.ntut-vp-dl-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ntut-vp-dl-filename {
+  font-size: 11px;
+  color: var(--vp-muted-foreground);
+  word-break: break-all;
+  line-height: 1.35;
+}
+
+/* 速度按鈕上的微調標記 */
+.ntut-vp-speed-btn {
+  width: auto;
+  min-width: 32px;
+  padding: 0 6px;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* shadcn/ui 上次觀看進度詢問 Toast */
+.ntut-vp-resume-toast {
+  position: absolute;
+  left: 16px;
+  bottom: 70px;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--vp-radius);
+  border: 1px solid var(--vp-border);
+  background: rgba(24, 24, 27, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--vp-foreground);
+  box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.75);
+  max-width: calc(100vw - 32px);
+}
+
+.ntut-vp-resume-text {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ntut-vp-resume-text strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ntut-vp-resume-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ntut-vp-ui-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: calc(var(--vp-radius) - 2px);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.ntut-vp-ui-btn-primary {
+  background: var(--vp-primary);
+  color: var(--vp-primary-foreground);
+}
+
+.ntut-vp-ui-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.ntut-vp-ui-btn-ghost {
+  background: transparent;
+  color: var(--vp-muted-foreground);
+  border-color: var(--vp-border);
+}
+
+.ntut-vp-ui-btn-ghost:hover {
+  background: var(--vp-accent);
+  color: var(--vp-foreground);
+}
+
+.ntut-vp-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--vp-radius) - 2px);
+  background: transparent;
+  color: var(--vp-muted-foreground);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ntut-vp-toast-close:hover {
+  background: var(--vp-accent);
+  color: var(--vp-foreground);
+}
+
+.ntut-vp-toast-close svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}

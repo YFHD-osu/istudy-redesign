@@ -1,0 +1,397 @@
+/* 最左側側邊欄（mooc_sysbar.php）：清除漸層、青色雙層底色與箭頭圖示 */
+html,
+body,
+#moocSidebar,
+.mooc-sidebar,
+#CourseDrop {
+  background-color: var(--background) !important;
+  background-image: none !important;
+  color: var(--foreground) !important;
+}
+#moocSidebar,
+.mooc-sidebar {
+  border-right: 1px solid var(--border) !important;
+  left: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100% !important;
+  box-sizing: border-box !important;
+}
+#CourseDrop {
+  padding: 10px 8px 10px 10px !important;
+  border-bottom: 1px solid var(--border) !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+#selcourse {
+  width: 100% !important;
+  font-size: 13px !important;
+}
+#moocSidebar > .section {
+  flex-shrink: 0 !important;
+}
+#moocSidebar > .section:empty {
+  display: none !important;
+}
+#moocSidebar .section h2,
+.mooc-sidebar h2 {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  color: var(--muted-foreground) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border) !important;
+  background: transparent !important;
+  margin: 0 !important;
+  padding: 6px 8px 6px 14px !important;
+  height: auto !important;
+  min-height: 30px !important;
+  line-height: 1.5 !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  user-select: none !important;
+}
+#moocSidebar .section h2:hover,
+.mooc-sidebar h2:hover {
+  background-color: var(--ntut-nav-hover) !important;
+  color: var(--foreground) !important;
+}
+.ntut-sec-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntut-sec-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+#moocSidebar .section h2:hover .ntut-sec-toggle {
+  color: var(--foreground);
+}
+.ntut-sec-chevron {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+#moocSidebar .section.ntut-collapsed > ul {
+  display: none !important;
+}
+#moocSidebar .section.ntut-collapsed > h2 .ntut-sec-chevron {
+  transform: rotate(-90deg);
+}
+#moocSidebar ul,
+.mooc-sidebar ul {
+  margin: 4px 0 !important;
+  padding: 0 !important;
+}
+#moocSidebar ul li,
+#moocSidebar ul li:hover,
+#moocSidebar ul li.active,
+#moocSidebar ul li:active,
+.mooc-sidebar li,
+.mooc-sidebar li:hover,
+.mooc-sidebar li.active,
+.mooc-sidebar li:active {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: normal !important;
+}
+#moocSidebar ul li a,
+.mooc-sidebar li a {
+  display: block !important;
+  color: var(--muted-foreground) !important;
+  background-color: transparent !important;
+  border-radius: calc(var(--radius) - 2px) !important;
+  margin: 2px 8px !important;
+  padding: 7px 10px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+}
+#moocSidebar ul li a:hover,
+.mooc-sidebar li a:hover {
+  background-color: var(--accent) !important;
+  color: var(--accent-foreground) !important;
+}
+#moocSidebar ul li.active a,
+#moocSidebar ul li.active a:hover,
+.mooc-sidebar li.active a,
+.mooc-sidebar li.active a:hover {
+  background-color: var(--secondary) !important;
+  color: var(--foreground) !important;
+  font-weight: 600 !important;
+}
+#moocSidebar ul li a .cnt,
+.mooc-sidebar li a .cnt {
+  color: var(--muted-foreground) !important;
+}
+#moocSidebar ul li.active a .cnt,
+.mooc-sidebar li.active a .cnt {
+  color: var(--foreground) !important;
+}
+
+/* 側邊欄底部「插件設定」入口 */
+#ntut-sidebar-footer {
+  margin-top: auto !important;
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 20 !important;
+  flex-shrink: 0 !important;
+  padding: 8px !important;
+  background-color: var(--background) !important;
+  border-top: 1px solid var(--border) !important;
+}
+#ntut-open-settings {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+#ntut-open-settings:hover {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+#ntut-open-settings svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* 插件設定面板（覆蓋側邊欄區域，不打斷右側課程內容） */
+#ntut-settings-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  flex-direction: column;
+  background-color: var(--background);
+  color: var(--foreground);
+  border-right: 1px solid var(--border);
+  box-sizing: border-box;
+}
+#ntut-settings-panel.open {
+  display: flex;
+}
+.ntut-sp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.ntut-sp-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.ntut-sp-title svg {
+  width: 15px;
+  height: 15px;
+  color: var(--muted-foreground);
+}
+.ntut-sp-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.ntut-sp-close:hover {
+  background-color: var(--accent);
+  color: var(--foreground);
+}
+.ntut-sp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ntut-sp-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--card);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.ntut-sp-group-title {
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+  background-color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.ntut-sp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.ntut-sp-row:last-child {
+  border-bottom: 0;
+}
+.ntut-sp-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ntut-sp-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--foreground);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntut-sp-desc {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.ntut-sp-empty {
+  padding: 10px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.ntut-switch {
+  position: relative;
+  width: 34px;
+  height: 19px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background-color: var(--input);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.ntut-switch[aria-checked="true"] {
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+.ntut-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background-color: var(--ntut-switch-thumb);
+  pointer-events: none;
+}
+.ntut-switch[aria-checked="true"] .ntut-switch-thumb {
+  transform: translateX(15px);
+  background-color: var(--primary-foreground);
+}
+.ntut-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: calc(var(--radius) - 2px);
+  background-color: var(--muted);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.ntut-seg-btn {
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.ntut-seg-btn[aria-pressed="true"] {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-weight: 600;
+}
+.ntut-sp-footer {
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+  background-color: var(--background);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.ntut-sp-btn-ghost {
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.ntut-sp-btn-ghost:hover {
+  background-color: var(--accent);
+  color: var(--foreground);
+}
+.ntut-sp-btn-primary {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--primary);
+  border-radius: calc(var(--radius) - 2px);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  cursor: pointer;
+}
+.ntut-sp-btn-primary:hover {
+  opacity: 0.9;
+}
