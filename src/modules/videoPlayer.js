@@ -172,6 +172,16 @@ export function initVideoPlayer() {
 
     mounted = true;
     injectStyle("ntut-video-player-css", videoPlayerCss);
+    if (isIstream && window.top && window.top !== window) {
+      try {
+        window.top.postMessage(
+          { type: "NTUT_MAIN_LOADING_DONE" },
+          "https://istudy.ntut.edu.tw",
+        );
+      } catch {
+        /* ignore */
+      }
+    }
 
     const legacyCtrl = document.getElementById("video_controller");
     if (legacyCtrl) legacyCtrl.remove();

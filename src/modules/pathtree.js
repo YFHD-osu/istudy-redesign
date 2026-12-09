@@ -7,8 +7,8 @@ import { applyShadcnTheme } from "../styles/shadcnTheme.js";
 // MODULE 3: Pathtree (/learn/path/pathtree.php) - Fix Sync XHR Freeze + UI
 export function initPathtree() {
   const patchSetReading = () => {
-    if (typeof uw.setReading !== "function" || uw.setReading.__ntutPatched)
-      return false;
+    if (typeof uw.setReading !== "function") return false;
+    if (uw.setReading.__ntutPatched) return true;
     const patched = function (type, period) {
       const objForm = document.getElementById("fetchResourceForm");
       if (!objForm) return;
@@ -119,8 +119,13 @@ export function initPathtree() {
         } catch {
           /* ignore */
         }
-        if (!title && obj && obj.textContent) {
-          title = obj.textContent.trim();
+        if (!title && obj) {
+          title = (
+            (typeof obj.getAttribute === "function" &&
+              obj.getAttribute("title")) ||
+            obj.textContent ||
+            ""
+          ).trim();
         }
         if (title) {
           postTopMessage({ type: "NTUT_VIDEO_NODE_TITLE", nodeTitle: title });
@@ -155,13 +160,21 @@ export function initPathtree() {
   onDomReady(() => {
     if (!LEGACY_BYPASS) applyShadcnTheme();
     document.addEventListener("click", (e) => {
-      const a = e.target && e.target.closest ? e.target.closest("a") : null;
-      const text = a ? a.textContent.trim() : "";
+      const a =
+        e.target && e.target.closest
+          ? e.target.closest('a[onclick*="launchActivity"]')
+          : null;
+      if (!a) return;
+      const text = (a.getAttribute("title") || a.textContent || "").trim();
       if (text) {
         postTopMessage({ type: "NTUT_VIDEO_NODE_TITLE", nodeTitle: text });
       }
     });
-    const tryPatchAll = () => patchSetReading() && patchLaunchAndForm();
+    const tryPatchAll = () => {
+      const readingOk = patchSetReading();
+      const launchOk = patchLaunchAndForm();
+      return readingOk && launchOk;
+    };
     if (!tryPatchAll()) {
       const iv = setInterval(() => {
         if (tryPatchAll()) clearInterval(iv);

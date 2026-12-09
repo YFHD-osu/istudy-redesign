@@ -38,14 +38,36 @@ function initManifestToolbarBridge() {
       "ntut-catalog-minimized",
       minimized,
     );
+    const box1 = document.querySelector(".box1");
+    if (box1) {
+      box1.style.display = minimized ? "none" : "";
+    }
     const abreast = document.querySelector(".abreast");
     if (abreast) {
       abreast.style.display = minimized ? "none" : "";
     }
     const fs = getClassRoomFrameset();
-    if (fs && minimized && fs.cols !== "0,*") {
-      fs.cols = "0,*";
-      fs.setAttribute("cols", "0,*");
+    if (minimized) {
+      if (fs && fs.cols !== "0,*") {
+        fs.cols = "0,*";
+        fs.setAttribute("cols", "0,*");
+      }
+      try {
+        window.top.postMessage(
+          { type: "NTUT_CATALOG_SET_COLS", cols: "0,*" },
+          location.origin,
+        );
+      } catch {
+        /* ignore */
+      }
+    } else if (typeof uw.adjustFrameHeight === "function") {
+      requestAnimationFrame(() => {
+        try {
+          uw.adjustFrameHeight();
+        } catch {
+          /* ignore */
+        }
+      });
     }
   };
 
@@ -186,6 +208,7 @@ function initHeaderCourseinfoButtons() {
     ICON_EXPAND_ALL,
     () => sendAction("expandAll"),
   );
+  let currentPdfState = { available: false, filename: "", blobUrl: "" };
   const pdfDlBtn = document.createElement("button");
   pdfDlBtn.type = "button";
   pdfDlBtn.id = "ntut-hdr-pdf-dl-btn";
@@ -197,6 +220,16 @@ function initHeaderCourseinfoButtons() {
   pdfDlBtn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (currentPdfState.blobUrl) {
+      const a = document.createElement("a");
+      a.href = currentPdfState.blobUrl;
+      a.download = currentPdfState.filename || "PDF 文件.pdf";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return;
+    }
     try {
       window.top.postMessage({ type: "NTUT_PDF_DOWNLOAD" }, location.origin);
     } catch {
@@ -228,9 +261,18 @@ function initHeaderCourseinfoButtons() {
 
   const applyPdfDownloadState = (state) => {
     const show = Boolean(state && state.available);
+    currentPdfState = show
+      ? {
+          available: true,
+          filename: typeof state.filename === "string" ? state.filename : "",
+          blobUrl: typeof state.blobUrl === "string" ? state.blobUrl : "",
+        }
+      : { available: false, filename: "", blobUrl: "" };
     pdfDlBtn.hidden = !show;
     if (!show) return;
-    const label = state.filename ? `下載 PDF：${state.filename}` : "下載 PDF";
+    const label = currentPdfState.filename
+      ? `下載 PDF：${currentPdfState.filename}`
+      : "下載 PDF";
     pdfDlBtn.title = label;
     pdfDlBtn.setAttribute("aria-label", label);
   };

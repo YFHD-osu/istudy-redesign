@@ -20,7 +20,14 @@ td {
   display: none !important;
 }
 html.ntut-catalog-minimized,
-html.ntut-catalog-minimized body,
+html.ntut-catalog-minimized body {
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
 html.ntut-catalog-minimized .box1,
 html.ntut-catalog-minimized .abreast {
   display: none !important;

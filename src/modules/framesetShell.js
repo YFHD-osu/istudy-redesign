@@ -80,7 +80,7 @@ export function initFramesetShell() {
   let zenActive = false;
   let savedFrameset = null;
   let lastNodeTitle = "";
-  let pdfDownloadState = { available: false, filename: "" };
+  let pdfDownloadState = { available: false, filename: "", blobUrl: "" };
 
   // ---- s_main 切換載入進度遮罩（掛載於頂層 html，跨換頁 / 重導向 / PDF 下載不中斷） ----
   const mainLoader = (() => {
@@ -268,15 +268,21 @@ export function initFramesetShell() {
       }, 80);
     };
 
-    return {
-      start,
-      update,
-      done,
-      syncRect,
-      syncTheme,
-      isActive: () => active,
-      isPdfHeld: () => pdfHold,
-    };
+      const syncRectDeferred = () => {
+        syncRect();
+        requestAnimationFrame(syncRect);
+      };
+
+      return {
+        start,
+        update,
+        done,
+        syncRect: syncRectDeferred,
+        syncTheme,
+        armSafety,
+        isActive: () => active,
+        isPdfHeld: () => pdfHold,
+      };
   })();
 
   mainLoaderReady = true;
@@ -310,6 +316,31 @@ export function initFramesetShell() {
           rawCourse = el.textContent.trim();
         }
       }
+      if (!nodeTitle && doc.location?.pathname?.includes("pathtree.php")) {
+        try {
+          const ptWin = doc.defaultView;
+          const curId =
+            ptWin?.currIdentifier ||
+            ptWin?.globalCurrentActivity ||
+            uw.globalState?.CurrentActivity;
+          if (curId && ptWin?.xmlDoc && typeof ptWin.getTitle === "function") {
+            const safeId = String(curId).replace(/"/g, "");
+            const item =
+              typeof ptWin.xmlDoc.selectSingleNode === "function"
+                ? ptWin.xmlDoc.selectSingleNode(`//item[@identifier="${safeId}"]`)
+                : ptWin.xmlDoc.querySelector(`item[identifier="${safeId}"]`);
+            if (item) {
+              const title = String(ptWin.getTitle(item) || "")
+                .replace(/(<[^>]*>|^ | $)/g, "")
+                .replace(/^&nbsp;/i, "")
+                .trim();
+              if (title) nodeTitle = title;
+            }
+          }
+        } catch {
+          /* ignore */
+        }
+      }
       if (!nodeTitle) {
         const input = doc.querySelector(
           "#fetchResourceForm input[name='prev_node_title']",
@@ -319,11 +350,13 @@ export function initFramesetShell() {
         }
       }
       if (!nodeTitle && doc.location?.pathname?.includes("pathtree.php")) {
-        const active = doc.querySelector(
-          "a.selected, .selected > a, .active > a, [aria-selected='true'], a.on",
-        );
-        if (active && active.textContent) {
-          nodeTitle = active.textContent.trim();
+        const active =
+          doc.querySelector('li.selected > span > a[onclick*="launchActivity"]') ||
+          doc.querySelector("li.selected > span > a.cssAnchor1") ||
+          doc.querySelector("a.selected, .selected > a, .active > a, [aria-selected='true'], a.on");
+        if (active) {
+          const t = (active.getAttribute("title") || active.textContent || "").trim();
+          if (t) nodeTitle = t;
         }
       }
     }
@@ -443,10 +476,14 @@ export function initFramesetShell() {
         sameOrigin &&
         (href === "about:blank" ||
           pathname.endsWith("/SCORM_fetchResource.php") ||
-          pathname.endsWith("/launch.htm"))
+          pathname.endsWith("/launch.htm") ||
+          pathname.endsWith("/launch.php"))
       ) {
         if (mainLoader.isActive()) {
-          mainLoader.update(25);
+          mainLoader.update(pathname.endsWith("/SCORM_fetchResource.php") ? 25 : 20);
+          if (href === "about:blank" || pathname.endsWith("/launch.php")) {
+            mainLoader.armSafety(8000);
+          }
         }
         return;
       }
@@ -458,7 +495,7 @@ export function initFramesetShell() {
 
       // 非 PDF 頁面載入完成時，清除頂部 PDF 下載按鈕狀態
       if (pdfDownloadState.available) {
-        pdfDownloadState = { available: false, filename: "" };
+        pdfDownloadState = { available: false, filename: "", blobUrl: "" };
         postPdfStateToHeader();
       }
 
@@ -501,14 +538,17 @@ export function initFramesetShell() {
     }
     const fsClassRoom = document.getElementById("envClassRoom");
     if (fsClassRoom) {
-      // #toolbar 已移至 header，若目錄收合時被站內腳本設為 44,* 則強制改為 0,* 完全釋放橫向空間
-      if (fsClassRoom.getAttribute("cols") === "44,*") {
-        fsClassRoom.setAttribute("cols", "0,*");
-      }
-      new MutationObserver(() => {
-        if (fsClassRoom.getAttribute("cols") === "44,*") {
+      const collapseNarrowCatalog = () => {
+        const cols = fsClassRoom.getAttribute("cols") || "";
+        if (/^\s*(44|36)\s*,\s*\*\s*$/.test(cols)) {
+          fsClassRoom.cols = "0,*";
           fsClassRoom.setAttribute("cols", "0,*");
         }
+      };
+      // #toolbar 已移至 header，若目錄收合時被站內腳本設為 44,* 則強制改為 0,* 完全釋放橫向空間
+      collapseNarrowCatalog();
+      new MutationObserver(() => {
+        collapseNarrowCatalog();
         mainLoader.syncRect();
       }).observe(fsClassRoom, { attributes: true, attributeFilter: ["cols"] });
     }
@@ -550,6 +590,10 @@ export function initFramesetShell() {
     }
 
     if (data.type === "NTUT_FRAME_VEIL") {
+      if (ev.origin === "https://istream.ntut.edu.tw") {
+        if (!mainLoader.isActive()) mainLoader.start(10);
+        return;
+      }
       try {
         const fe = ev.source && ev.source.frameElement;
         if (fe && (fe.id === "s_main" || fe.name === "s_main")) {
@@ -561,10 +605,21 @@ export function initFramesetShell() {
       return;
     }
 
+    if (data.type === "NTUT_CATALOG_SET_COLS" && ev.origin === location.origin) {
+      const fsClassRoom = document.getElementById("envClassRoom");
+      if (fsClassRoom && typeof data.cols === "string" && data.cols.trim()) {
+        fsClassRoom.cols = data.cols.trim();
+        fsClassRoom.setAttribute("cols", data.cols.trim());
+        mainLoader.syncRect();
+      }
+      return;
+    }
+
     if (data.type === "NTUT_PDF_DOWNLOAD_STATE" && ev.origin === location.origin) {
       pdfDownloadState = {
         available: Boolean(data.available),
         filename: typeof data.filename === "string" ? data.filename : "",
+        blobUrl: typeof data.blobUrl === "string" ? data.blobUrl : "",
       };
       postPdfStateToHeader();
       return;

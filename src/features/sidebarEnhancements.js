@@ -442,6 +442,18 @@ export function setupSidebarEnhancements() {
         }
       }
     });
+    sidebar.addEventListener("change", (e) => {
+      if (e.target && e.target.id === "selcourse") {
+        try {
+          window.top.postMessage(
+            { type: "NTUT_MAIN_LOADING_START", percent: 5 },
+            location.origin,
+          );
+        } catch {
+          /* ignore */
+        }
+      }
+    });
   }
 
   window.addEventListener("keydown", (e) => {

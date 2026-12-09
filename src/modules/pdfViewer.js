@@ -7,10 +7,25 @@ import pdfViewerCss from "../styles/pdfViewer.css?raw";
 const ICON_DOWNLOAD =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
 
+function decodeHtmlEntities(str) {
+  const s = String(str || "");
+  if (!s.includes("&")) return s;
+  try {
+    const ta = document.createElement("textarea");
+    ta.innerHTML = s;
+    return ta.value;
+  } catch {
+    return s.replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&");
+  }
+}
+
 function sanitizePdfFileName(rawName) {
-  const cleaned = String(rawName || "")
-    .replace(/(<[^>]*>)/g, "")
-    .replace(/^&nbsp;/i, "")
+  const cleaned = decodeHtmlEntities(
+    String(rawName || "")
+      .replace(/(<[^>]*>)/g, "")
+      .replace(/^&nbsp;/i, ""),
+  )
+    .replace(/\u00a0/g, " ")
     .replace(/[\\/:*?"<>|\r\n]+/g, "_")
     .replace(/\s+/g, " ")
     .trim()
@@ -22,8 +37,8 @@ function sanitizePdfFileName(rawName) {
 
 function readCurrentNodeTitleFromFrames() {
   try {
-    const topWin = window.top;
-    if (!topWin || topWin === window) return "";
+    const topWin = uw.top || window.top;
+    if (!topWin || topWin === uw || topWin === window) return "";
     const catFrame = topWin.document.getElementById("s_catalog");
     const catWin = catFrame && catFrame.contentWindow;
     const ptWin = catWin && catWin.frames && catWin.frames.pathtree;
@@ -31,11 +46,16 @@ function readCurrentNodeTitleFromFrames() {
 
     // 優先從 SCORM xmlDoc 讀取目前節點的正式名稱
     try {
-      const curId = ptWin.globalCurrentActivity;
+      const curId =
+        ptWin.currIdentifier ||
+        ptWin.globalCurrentActivity ||
+        topWin.globalState?.CurrentActivity;
       if (curId && ptWin.xmlDoc && typeof ptWin.getTitle === "function") {
-        const item = ptWin.xmlDoc.selectSingleNode(
-          `//item[@identifier="${String(curId).replace(/"/g, "")}"]`,
-        );
+        const safeId = String(curId).replace(/"/g, "");
+        const item =
+          typeof ptWin.xmlDoc.selectSingleNode === "function"
+            ? ptWin.xmlDoc.selectSingleNode(`//item[@identifier="${safeId}"]`)
+            : ptWin.xmlDoc.querySelector(`item[identifier="${safeId}"]`);
         if (item) {
           const title = String(ptWin.getTitle(item) || "")
             .replace(/(<[^>]*>|^ | $)/g, "")
@@ -55,11 +75,19 @@ function readCurrentNodeTitleFromFrames() {
       return String(input.value).replace(/"/g, "").trim();
     }
 
-    const active = ptWin.document.querySelector(
-      "li.selected a, li.selected, a.selected, .selected > a",
-    );
-    if (active && active.textContent && active.textContent.trim()) {
-      return active.textContent.trim();
+    const active =
+      ptWin.document.querySelector(
+        'li.selected > span > a[onclick*="launchActivity"]',
+      ) ||
+      ptWin.document.querySelector("li.selected > span > a.cssAnchor1") ||
+      ptWin.document.querySelector("a.selected, .selected > a");
+    if (active) {
+      const t = (
+        active.getAttribute("title") ||
+        active.textContent ||
+        ""
+      ).trim();
+      if (t) return t;
     }
   } catch {
     /* ignore cross-origin or detached frames */
@@ -151,16 +179,20 @@ export function initPdfViewer() {
 
     // 擷取頁面原生的 DEFAULT_URL 與 Download 設定
     let defaultUrl = uw.DEFAULT_URL;
-    const allowDownload = Boolean(Number(uw.Download));
-    if (!defaultUrl) {
+    let rawDownload = uw.Download;
+    if (!defaultUrl || rawDownload === undefined) {
       for (const s of document.querySelectorAll("script:not([src])")) {
-        const m = s.textContent.match(/DEFAULT_URL\s*=\s*["']([^"']+)["']/);
-        if (m) {
-          defaultUrl = m[1];
-          break;
+        if (!defaultUrl) {
+          const m = s.textContent.match(/DEFAULT_URL\s*=\s*["']([^"']+)["']/);
+          if (m) defaultUrl = m[1];
+        }
+        if (rawDownload === undefined) {
+          const dm = s.textContent.match(/\bDownload\s*=\s*["']?(\d+)["']?/);
+          if (dm) rawDownload = dm[1];
         }
       }
     }
+    const allowDownload = Boolean(Number(rawDownload));
 
     if (!defaultUrl) {
       postTop({ type: "NTUT_MAIN_LOADING_DONE" });
@@ -176,7 +208,8 @@ export function initPdfViewer() {
     const rawFileName = (() => {
       try {
         const u = new URL(pdfUrl);
-        return decodeURIComponent(u.searchParams.get("id") || "PDF 文件");
+        const idParam = decodeURIComponent(u.searchParams.get("id") || "");
+        return idParam.split("/").pop() || "PDF 文件";
       } catch {
         return "PDF 文件";
       }
@@ -264,6 +297,7 @@ export function initPdfViewer() {
           type: "NTUT_PDF_DOWNLOAD_STATE",
           available: true,
           filename: downloadFileName,
+          blobUrl,
         });
       }
     };
@@ -335,6 +369,7 @@ export function initPdfViewer() {
         type: "NTUT_PDF_DOWNLOAD_STATE",
         available: false,
         filename: "",
+        blobUrl: "",
       });
       if (blobUrl) {
         URL.revokeObjectURL(blobUrl);
@@ -466,6 +501,7 @@ export function initPdfViewer() {
           type: "NTUT_PDF_DOWNLOAD_STATE",
           available: true,
           filename: downloadFileName,
+          blobUrl,
         });
       }
 
@@ -486,6 +522,7 @@ export function initPdfViewer() {
         type: "NTUT_PDF_DOWNLOAD_STATE",
         available: false,
         filename: "",
+        blobUrl: "",
       });
       renderFallbackError(
         "PDF 載入失敗：" + (err && err.message ? err.message : String(err)),
