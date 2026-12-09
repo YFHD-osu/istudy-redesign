@@ -150,6 +150,36 @@ body,
   height: 16px !important;
   display: block !important;
 }
+.ntut-hdr-pill-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 26px !important;
+  padding: 0 9px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: calc(var(--radius) - 2px) !important;
+  background-color: var(--secondary) !important;
+  color: var(--foreground) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+.ntut-hdr-pill-btn[hidden] {
+  display: none !important;
+}
+.ntut-hdr-pill-btn:hover {
+  background-color: var(--accent) !important;
+  opacity: 0.92;
+}
+.ntut-hdr-pill-btn svg {
+  width: 14px !important;
+  height: 14px !important;
+  display: block !important;
+}
 .courseinfo > .right {
   float: none !important;
   min-width: 0 !important;

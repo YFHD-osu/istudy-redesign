@@ -71,6 +71,83 @@ export function initPathtree() {
     return true;
   };
 
+  const postTopMessage = (payload) => {
+    try {
+      window.top.postMessage(payload, location.origin);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const patchLaunchAndForm = () => {
+    const objForm = document.getElementById("fetchResourceForm");
+    if (objForm && !objForm.__ntutSubmitPatched) {
+      objForm.__ntutSubmitPatched = true;
+      const origSubmit = objForm.submit.bind(objForm);
+      objForm.submit = function () {
+        if (
+          objForm.target === "s_main" &&
+          objForm.href &&
+          objForm.href.value &&
+          objForm.href.value !== "about:blank"
+        ) {
+          postTopMessage({ type: "NTUT_MAIN_LOADING_START", percent: 5 });
+        }
+        return origSubmit();
+      };
+    }
+
+    if (
+      typeof uw.launchActivity === "function" &&
+      !uw.launchActivity.__ntutPatched
+    ) {
+      const origLaunch = uw.launchActivity;
+      const wrappedLaunch = function (obj, id, target) {
+        let title = "";
+        try {
+          if (uw.xmlDoc && id && typeof uw.getTitle === "function") {
+            const item = uw.xmlDoc.selectSingleNode(
+              `//item[@identifier="${String(id).replace(/"/g, "")}"]`,
+            );
+            if (item) {
+              title = String(uw.getTitle(item) || "")
+                .replace(/(<[^>]*>|^ | $)/g, "")
+                .replace(/^&nbsp;/, "")
+                .trim();
+            }
+          }
+        } catch {
+          /* ignore */
+        }
+        if (!title && obj && obj.textContent) {
+          title = obj.textContent.trim();
+        }
+        if (title) {
+          postTopMessage({ type: "NTUT_VIDEO_NODE_TITLE", nodeTitle: title });
+        }
+        const ret = origLaunch.apply(this, arguments);
+        const form = document.getElementById("fetchResourceForm");
+        const prevTitle = form?.prev_node_title?.value
+          ? String(form.prev_node_title.value).replace(/"/g, "").trim()
+          : "";
+        if (prevTitle) {
+          postTopMessage({
+            type: "NTUT_VIDEO_NODE_TITLE",
+            nodeTitle: prevTitle,
+          });
+        }
+        return ret;
+      };
+      wrappedLaunch.__ntutPatched = true;
+      uw.launchActivity = wrappedLaunch;
+    }
+
+    return Boolean(
+      document.getElementById("fetchResourceForm")?.__ntutSubmitPatched &&
+        uw.launchActivity?.__ntutPatched,
+    );
+  };
+
   if (!LEGACY_BYPASS) {
     applyShadcnTheme();
     setupChildFrameVeil();
@@ -81,19 +158,13 @@ export function initPathtree() {
       const a = e.target && e.target.closest ? e.target.closest("a") : null;
       const text = a ? a.textContent.trim() : "";
       if (text) {
-        try {
-          window.top.postMessage(
-            { type: "NTUT_VIDEO_NODE_TITLE", nodeTitle: text },
-            location.origin,
-          );
-        } catch {
-          /* ignore */
-        }
+        postTopMessage({ type: "NTUT_VIDEO_NODE_TITLE", nodeTitle: text });
       }
     });
-    if (!patchSetReading()) {
+    const tryPatchAll = () => patchSetReading() && patchLaunchAndForm();
+    if (!tryPatchAll()) {
       const iv = setInterval(() => {
-        if (patchSetReading()) clearInterval(iv);
+        if (tryPatchAll()) clearInterval(iv);
       }, 200);
       setTimeout(() => clearInterval(iv), 8000);
     }

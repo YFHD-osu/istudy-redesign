@@ -4,6 +4,79 @@ import { getPrefs, onPrefsChange } from "../core/prefs.js";
 import { applyRootPaintShield, setupChildFrameVeil } from "../core/veil.js";
 import pdfViewerCss from "../styles/pdfViewer.css?raw";
 
+const ICON_DOWNLOAD =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
+
+function sanitizePdfFileName(rawName) {
+  const cleaned = String(rawName || "")
+    .replace(/(<[^>]*>)/g, "")
+    .replace(/^&nbsp;/i, "")
+    .replace(/[\\/:*?"<>|\r\n]+/g, "_")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\.+|\.+$/g, "")
+    .trim();
+  const base = cleaned || "PDF 文件";
+  return /\.pdf$/i.test(base) ? base : `${base}.pdf`;
+}
+
+function readCurrentNodeTitleFromFrames() {
+  try {
+    const topWin = window.top;
+    if (!topWin || topWin === window) return "";
+    const catFrame = topWin.document.getElementById("s_catalog");
+    const catWin = catFrame && catFrame.contentWindow;
+    const ptWin = catWin && catWin.frames && catWin.frames.pathtree;
+    if (!ptWin) return "";
+
+    // 優先從 SCORM xmlDoc 讀取目前節點的正式名稱
+    try {
+      const curId = ptWin.globalCurrentActivity;
+      if (curId && ptWin.xmlDoc && typeof ptWin.getTitle === "function") {
+        const item = ptWin.xmlDoc.selectSingleNode(
+          `//item[@identifier="${String(curId).replace(/"/g, "")}"]`,
+        );
+        if (item) {
+          const title = String(ptWin.getTitle(item) || "")
+            .replace(/(<[^>]*>|^ | $)/g, "")
+            .replace(/^&nbsp;/i, "")
+            .trim();
+          if (title) return title;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+
+    const input = ptWin.document.querySelector(
+      "#fetchResourceForm input[name='prev_node_title']",
+    );
+    if (input && input.value && input.value.trim()) {
+      return String(input.value).replace(/"/g, "").trim();
+    }
+
+    const active = ptWin.document.querySelector(
+      "li.selected a, li.selected, a.selected, .selected > a",
+    );
+    if (active && active.textContent && active.textContent.trim()) {
+      return active.textContent.trim();
+    }
+  } catch {
+    /* ignore cross-origin or detached frames */
+  }
+  return "";
+}
+
+function postTop(payload) {
+  try {
+    if (window.top && window.top !== window) {
+      window.top.postMessage(payload, location.origin);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 // MODULE 5: Browser Native PDF Viewer Takeover (/learn/path/viewPDF.php)
 export function initPdfViewer() {
   if (LEGACY_BYPASS) {
@@ -12,6 +85,7 @@ export function initPdfViewer() {
 
   applyRootPaintShield({ hideLegacyPdf: true });
   setupChildFrameVeil();
+  postTop({ type: "NTUT_MAIN_LOADING_PROGRESS", percent: 25, hold: true });
 
   // ---- Step 5.1 (document-start): Prevent legacy 2017 PDF.js 1.9.426 from booting ----
   const origDocAdd = uw.Document.prototype.addEventListener;
@@ -89,6 +163,7 @@ export function initPdfViewer() {
     }
 
     if (!defaultUrl) {
+      postTop({ type: "NTUT_MAIN_LOADING_DONE" });
       return; // 找不到 PDF 位址時不破壞頁面
     }
 
@@ -107,9 +182,15 @@ export function initPdfViewer() {
       }
     })();
 
+    let resolvedNodeTitle = readCurrentNodeTitleFromFrames();
+    let downloadFileName = sanitizePdfFileName(resolvedNodeTitle || rawFileName);
+    document.title = downloadFileName;
+
     // 建立極簡滿版、零動畫耗電外框（實際 PDF 由瀏覽器原生引擎接管）
     let prefs = getPrefs();
     let zenActive = false;
+    let mountedFrame = null;
+    let standaloneDlBtn = null;
 
     document.body.innerHTML = "";
     document.body.className = "";
@@ -121,7 +202,7 @@ export function initPdfViewer() {
     appEl.dataset.invert = prefs.pdfInvert ? "1" : "0";
     appEl.innerHTML = `
       <main id="np-workspace" class="np-workspace">
-        <div id="np-status" class="np-status">正在以瀏覽器原生檢視器載入 PDF...</div>
+        <div id="np-status" class="np-status">載入中 (25%) ...</div>
       </main>
     `;
     document.body.appendChild(appEl);
@@ -138,6 +219,18 @@ export function initPdfViewer() {
       status: document.getElementById("np-status"),
     };
 
+    const setLoadingProgress = (pct) => {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      if (els.status && els.status.isConnected) {
+        els.status.textContent = `載入中 (${clamped}%) ...`;
+      }
+      postTop({
+        type: "NTUT_MAIN_LOADING_PROGRESS",
+        percent: clamped,
+        hold: true,
+      });
+    };
+
     const syncPrefsUi = () => {
       prefs = getPrefs();
       applyRootPaintShield({ hideLegacyPdf: true });
@@ -146,19 +239,63 @@ export function initPdfViewer() {
     };
     syncPrefsUi();
 
-    // 查詢目前 Zen 狀態（供快捷鍵 F / Esc 使用）
-    try {
-      window.top.postMessage(
-        { type: "NTUT_MODERN_ZEN_QUERY" },
-        location.origin,
+    let blobUrl = null;
+
+    const refreshResolvedFileName = (candidateTitle) => {
+      const nextTitle =
+        (typeof candidateTitle === "string" && candidateTitle.trim()) ||
+        readCurrentNodeTitleFromFrames();
+      if (nextTitle) {
+        resolvedNodeTitle = nextTitle;
+      }
+      const nextFileName = sanitizePdfFileName(
+        resolvedNodeTitle || rawFileName,
       );
-    } catch {
-      /* ignore */
-    }
+      downloadFileName = nextFileName;
+      document.title = downloadFileName;
+      if (mountedFrame) {
+        mountedFrame.title = downloadFileName;
+      }
+      if (standaloneDlBtn) {
+        standaloneDlBtn.title = `下載 PDF：${downloadFileName}`;
+      }
+      if (allowDownload && blobUrl) {
+        postTop({
+          type: "NTUT_PDF_DOWNLOAD_STATE",
+          available: true,
+          filename: downloadFileName,
+        });
+      }
+    };
+
+    const triggerPdfDownload = () => {
+      if (!allowDownload) return;
+      refreshResolvedFileName();
+      const targetUrl = blobUrl || pdfUrl;
+      if (!targetUrl) return;
+      const a = document.createElement("a");
+      a.href = targetUrl;
+      a.download = downloadFileName;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+
+    // 查詢目前 Zen 狀態與節點名稱
+    postTop({ type: "NTUT_MODERN_ZEN_QUERY" });
+    postTop({ type: "NTUT_VIDEO_META_QUERY" });
+
     window.addEventListener("message", (ev) => {
       if (ev.origin !== location.origin || !ev.data) return;
       if (ev.data.type === "NTUT_MODERN_ZEN_STATE") {
         zenActive = Boolean(ev.data.active);
+      } else if (ev.data.type === "NTUT_VIDEO_META") {
+        if (typeof ev.data.nodeTitle === "string" && ev.data.nodeTitle.trim()) {
+          refreshResolvedFileName(ev.data.nodeTitle);
+        }
+      } else if (ev.data.type === "NTUT_PDF_DOWNLOAD") {
+        triggerPdfDownload();
       }
     });
 
@@ -173,32 +310,32 @@ export function initPdfViewer() {
       ) {
         return;
       }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        if (allowDownload) {
+          e.preventDefault();
+          triggerPdfDownload();
+        }
+        return;
+      }
       if (e.key === "f" || e.key === "F") {
         e.preventDefault();
-        try {
-          window.top.postMessage({ type: "NTUT_MODERN_ZEN" }, location.origin);
-        } catch {
-          /* ignore */
-        }
+        postTop({ type: "NTUT_MODERN_ZEN" });
       } else if (e.key === "Escape" && zenActive) {
-        try {
-          window.top.postMessage(
-            { type: "NTUT_MODERN_ZEN", active: false },
-            location.origin,
-          );
-        } catch {
-          /* ignore */
-        }
+        postTop({ type: "NTUT_MODERN_ZEN", active: false });
       }
     });
 
     // ---- Step 5.3: Load PDF into Browser Native Viewer ----
     // 透過 credentials 抓取並以 application/pdf Blob 載入，避免伺服器回傳 attachment 觸發直接下載
     const controller = new AbortController();
-    let blobUrl = null;
 
     const cleanup = () => {
       controller.abort();
+      postTop({
+        type: "NTUT_PDF_DOWNLOAD_STATE",
+        available: false,
+        filename: "",
+      });
       if (blobUrl) {
         URL.revokeObjectURL(blobUrl);
         blobUrl = null;
@@ -207,29 +344,54 @@ export function initPdfViewer() {
     window.addEventListener("pagehide", cleanup);
     window.addEventListener("beforeunload", cleanup);
 
+    const mountStandaloneDownloadBtn = () => {
+      if (!allowDownload || window.top !== window || standaloneDlBtn) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "np-standalone-dl-btn";
+      btn.className = "np-standalone-dl-btn";
+      btn.title = `下載 PDF：${downloadFileName}`;
+      btn.setAttribute("aria-label", `下載 PDF：${downloadFileName}`);
+      btn.innerHTML = `${ICON_DOWNLOAD}<span>下載 PDF</span>`;
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        triggerPdfDownload();
+      });
+      els.workspace.appendChild(btn);
+      standaloneDlBtn = btn;
+    };
+
     const mountNativeFrame = (srcUrl) => {
       const frame = document.createElement("iframe");
       frame.className = "np-native-frame";
-      frame.title = rawFileName;
+      frame.title = downloadFileName;
+      mountedFrame = frame;
 
+      let revealed = false;
       const revealFrame = () => {
+        if (revealed) return;
+        revealed = true;
         if (els.status.parentNode) els.status.remove();
         frame.style.opacity = "";
+        postTop({ type: "NTUT_MAIN_LOADING_DONE" });
       };
 
       if (getPrefs().theme === "dark") {
         frame.style.opacity = "0";
         frame.addEventListener("load", revealFrame, { once: true });
         setTimeout(revealFrame, 600);
-      } else if (els.status.parentNode) {
-        els.status.remove();
+      } else {
+        frame.addEventListener("load", revealFrame, { once: true });
+        setTimeout(revealFrame, 300);
       }
 
       frame.src = srcUrl.includes("#") ? srcUrl : `${srcUrl}#view=FitH`;
       els.workspace.appendChild(frame);
+      mountStandaloneDownloadBtn();
     };
 
     try {
+      setLoadingProgress(30);
       const res = await fetch(pdfUrl, {
         credentials: "include",
         signal: controller.signal,
@@ -237,18 +399,76 @@ export function initPdfViewer() {
       if (!res.ok) {
         throw new Error(`HTTP ${res.status} ${res.statusText}`);
       }
-      const buf = await res.arrayBuffer();
+
+      let bytes;
+      if (res.body && typeof res.body.getReader === "function") {
+        const contentLength = Number(res.headers.get("content-length")) || 0;
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        let lastPct = 30;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (controller.signal.aborted) return;
+          if (value && value.byteLength) {
+            chunks.push(value);
+            received += value.byteLength;
+            let nextPct;
+            if (contentLength > 0) {
+              nextPct = 30 + Math.round((received / contentLength) * 65);
+            } else {
+              // getPDF.php 使用 chunked transfer 無 Content-Length，依累計位元組平滑推估進度
+              nextPct = Math.round(
+                30 + 65 * (1 - Math.exp(-received / (2.5 * 1024 * 1024))),
+              );
+            }
+            nextPct = Math.min(95, Math.max(lastPct, nextPct));
+            if (nextPct > lastPct) {
+              lastPct = nextPct;
+              setLoadingProgress(nextPct);
+            }
+          }
+        }
+
+        if (chunks.length === 1) {
+          bytes = chunks[0];
+        } else {
+          bytes = new Uint8Array(received);
+          let offset = 0;
+          for (const chunk of chunks) {
+            bytes.set(chunk, offset);
+            offset += chunk.byteLength;
+          }
+        }
+      } else {
+        const buf = await res.arrayBuffer();
+        bytes = new Uint8Array(buf);
+      }
+
       if (controller.signal.aborted) return;
+      setLoadingProgress(98);
 
       const head = new TextDecoder("ascii").decode(
-        new Uint8Array(buf, 0, Math.min(buf.byteLength, 1024)),
+        bytes.subarray(0, Math.min(bytes.byteLength, 1024)),
       );
       if (!head.includes("%PDF-")) {
         throw new Error("伺服器未回傳有效的 PDF 檔案（可能登入已逾時）");
       }
 
-      const pdfBlob = new Blob([buf], { type: "application/pdf" });
+      const pdfBlob = new Blob([bytes], { type: "application/pdf" });
       blobUrl = URL.createObjectURL(pdfBlob);
+
+      refreshResolvedFileName();
+      if (allowDownload) {
+        postTop({
+          type: "NTUT_PDF_DOWNLOAD_STATE",
+          available: true,
+          filename: downloadFileName,
+        });
+      }
+
       mountNativeFrame(blobUrl);
     } catch (err) {
       if (err && err.name === "AbortError") return;
@@ -261,6 +481,12 @@ export function initPdfViewer() {
       } catch {
         /* ignore */
       }
+      postTop({ type: "NTUT_MAIN_LOADING_DONE" });
+      postTop({
+        type: "NTUT_PDF_DOWNLOAD_STATE",
+        available: false,
+        filename: "",
+      });
       renderFallbackError(
         "PDF 載入失敗：" + (err && err.message ? err.message : String(err)),
       );

@@ -10,13 +10,47 @@ const ICON_EXPAND_ALL =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
 const ICON_COLLAPSE_ALL =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>';
+const ICON_DOWNLOAD =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
 
 function initManifestToolbarBridge() {
-  const getState = () => {
+  const getClassRoomFrameset = () => {
+    try {
+      return (
+        uw.pathtree?.myFrame ||
+        window.parent?.document?.getElementById("envClassRoom") ||
+        window.top?.document?.getElementById("envClassRoom") ||
+        null
+      );
+    } catch {
+      return null;
+    }
+  };
+
+  const isCatalogMinimized = () => {
     const minBtn = document.getElementById("minBtn");
-    const isMinimized = Boolean(
-      minBtn && minBtn.classList.contains("icon-open-hr"),
+    return Boolean(minBtn && minBtn.classList.contains("icon-open-hr"));
+  };
+
+  const syncMinimizedLayout = () => {
+    const minimized = isCatalogMinimized();
+    document.documentElement.classList.toggle(
+      "ntut-catalog-minimized",
+      minimized,
     );
+    const abreast = document.querySelector(".abreast");
+    if (abreast) {
+      abreast.style.display = minimized ? "none" : "";
+    }
+    const fs = getClassRoomFrameset();
+    if (fs && minimized && fs.cols !== "0,*") {
+      fs.cols = "0,*";
+      fs.setAttribute("cols", "0,*");
+    }
+  };
+
+  const getState = () => {
+    const isMinimized = isCatalogMinimized();
     const isCollapsedAll = uw.expandingFlag === "";
     return {
       type: "NTUT_CATALOG_TOOLBAR_STATE",
@@ -37,9 +71,25 @@ function initManifestToolbarBridge() {
     }
   };
 
+  syncMinimizedLayout();
   postState();
-  window.addEventListener("load", () => postState(), { once: true });
+  window.addEventListener(
+    "load",
+    () => {
+      syncMinimizedLayout();
+      postState();
+    },
+    { once: true },
+  );
   window.addEventListener("pagehide", () => postState({ available: false }));
+
+  const minBtnEl = document.getElementById("minBtn");
+  if (minBtnEl) {
+    new MutationObserver(() => {
+      syncMinimizedLayout();
+      postState();
+    }).observe(minBtnEl, { attributes: true, attributeFilter: ["class"] });
+  }
 
   window.addEventListener("message", (ev) => {
     if (ev.origin !== location.origin || !ev.data || typeof ev.data !== "object")
@@ -48,17 +98,28 @@ function initManifestToolbarBridge() {
 
     const action = ev.data.action;
     if (action === "sync") {
+      syncMinimizedLayout();
       postState();
     } else if (action === "minimize") {
+      const wasMinimized = isCatalogMinimized();
+      const fs = getClassRoomFrameset();
+      // 若使用者曾手動拉動目錄欄寬度，先正規化為 312,* 確保 pathtree.minimize() 執行收合分支
+      if (
+        !wasMinimized &&
+        fs &&
+        fs.cols !== "312,*" &&
+        fs.cols !== "0,*" &&
+        fs.cols !== "44,*"
+      ) {
+        fs.cols = "312,*";
+      }
       if (uw.pathtree && typeof uw.pathtree.minimize === "function") {
         uw.pathtree.minimize();
       } else {
         document.getElementById("minBtn")?.click();
       }
-      // #toolbar 已移至 header，收合時直接將目錄欄設為 0,*（不留 44px 空白）
-      if (uw.myFrame && uw.myFrame.cols === "44,*") {
-        uw.myFrame.cols = "0,*";
-      }
+      // #toolbar 已移至 header，收合時直接將目錄欄設為 0,* 並隱藏 .abreast，完全釋放橫向空間
+      syncMinimizedLayout();
       postState();
     } else if (action === "notebook") {
       const nb = document.querySelector('#toolbar a[name="course_notebook"]');
@@ -125,9 +186,27 @@ function initHeaderCourseinfoButtons() {
     ICON_EXPAND_ALL,
     () => sendAction("expandAll"),
   );
+  const pdfDlBtn = document.createElement("button");
+  pdfDlBtn.type = "button";
+  pdfDlBtn.id = "ntut-hdr-pdf-dl-btn";
+  pdfDlBtn.className = "ntut-hdr-pill-btn ntut-raw-btn";
+  pdfDlBtn.title = "下載 PDF";
+  pdfDlBtn.setAttribute("aria-label", "下載 PDF");
+  pdfDlBtn.hidden = true;
+  pdfDlBtn.innerHTML = `${ICON_DOWNLOAD}<span>下載 PDF</span>`;
+  pdfDlBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      window.top.postMessage({ type: "NTUT_PDF_DOWNLOAD" }, location.origin);
+    } catch {
+      /* ignore */
+    }
+  });
 
   // id="minBtn" 放置在 .coursename 左邊，其他按鈕放在 .coursename 右邊
   leftWrap.insertBefore(minBtn, courseNameEl);
+  courseNameEl.insertAdjacentElement("afterend", pdfDlBtn);
   courseNameEl.insertAdjacentElement("afterend", expandBtn);
   courseNameEl.insertAdjacentElement("afterend", notebookBtn);
 
@@ -147,15 +226,31 @@ function initHeaderCourseinfoButtons() {
     expandBtn.innerHTML = isCollapsedAll ? ICON_EXPAND_ALL : ICON_COLLAPSE_ALL;
   };
 
+  const applyPdfDownloadState = (state) => {
+    const show = Boolean(state && state.available);
+    pdfDlBtn.hidden = !show;
+    if (!show) return;
+    const label = state.filename ? `下載 PDF：${state.filename}` : "下載 PDF";
+    pdfDlBtn.title = label;
+    pdfDlBtn.setAttribute("aria-label", label);
+  };
+
   window.addEventListener("message", (ev) => {
     if (ev.origin !== location.origin || !ev.data || typeof ev.data !== "object")
       return;
     if (ev.data.type === "NTUT_CATALOG_TOOLBAR_STATE") {
       applyToolbarState(ev.data);
+    } else if (ev.data.type === "NTUT_PDF_DOWNLOAD_STATE") {
+      applyPdfDownloadState(ev.data);
     }
   });
 
   sendAction("sync");
+  try {
+    window.top.postMessage({ type: "NTUT_PDF_DOWNLOAD_SYNC" }, location.origin);
+  } catch {
+    /* ignore */
+  }
 }
 
 export function setupCatalogToolbar() {

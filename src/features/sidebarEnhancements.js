@@ -426,6 +426,22 @@ export function setupSidebarEnhancements() {
     new MutationObserver(() => syncSidebarSections()).observe(sidebar, {
       childList: true,
     });
+    sidebar.addEventListener("click", (e) => {
+      const a = e.target && e.target.closest ? e.target.closest("a") : null;
+      if (!a) return;
+      const target = (a.getAttribute("target") || "").trim();
+      const href = (a.getAttribute("href") || "").trim();
+      if (target === "s_main" || /^javascript:\s*goBoard\(/i.test(href)) {
+        try {
+          window.top.postMessage(
+            { type: "NTUT_MAIN_LOADING_START", percent: 5 },
+            location.origin,
+          );
+        } catch {
+          /* ignore */
+        }
+      }
+    });
   }
 
   window.addEventListener("keydown", (e) => {
