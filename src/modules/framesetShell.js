@@ -80,7 +80,6 @@ export function initFramesetShell() {
   let zenActive = false;
   let savedFrameset = null;
   let lastNodeTitle = "";
-  let pdfDownloadState = { available: false, filename: "", blobUrl: "" };
 
   // ---- s_main 切換載入進度遮罩（掛載於頂層 html，跨換頁 / 重導向 / PDF 下載不中斷） ----
   const mainLoader = (() => {
@@ -416,20 +415,6 @@ export function initFramesetShell() {
     return true;
   };
 
-  const postPdfStateToHeader = () => {
-    const sSysbar = document.getElementById("s_sysbar");
-    if (sSysbar && sSysbar.contentWindow) {
-      try {
-        sSysbar.contentWindow.postMessage(
-          { type: "NTUT_PDF_DOWNLOAD_STATE", ...pdfDownloadState },
-          location.origin,
-        );
-      } catch {
-        /* ignore */
-      }
-    }
-  };
-
   const bindMainFrameLifecycle = () => {
     const sMain = document.getElementById("s_main");
     if (!sMain) return;
@@ -493,12 +478,6 @@ export function initFramesetShell() {
         return;
       }
 
-      // 非 PDF 頁面載入完成時，清除頂部 PDF 下載按鈕狀態
-      if (pdfDownloadState.available) {
-        pdfDownloadState = { available: false, filename: "", blobUrl: "" };
-        postPdfStateToHeader();
-      }
-
       if (!mainLoader.isPdfHeld()) {
         mainLoader.done();
       }
@@ -517,7 +496,6 @@ export function initFramesetShell() {
     if (sSysbar) {
       sSysbar.addEventListener("load", () => {
         fitSysbarHeight();
-        postPdfStateToHeader();
       });
     }
     const fsStudent = document.getElementById("envStudent");
@@ -611,32 +589,6 @@ export function initFramesetShell() {
         fsClassRoom.cols = data.cols.trim();
         fsClassRoom.setAttribute("cols", data.cols.trim());
         mainLoader.syncRect();
-      }
-      return;
-    }
-
-    if (data.type === "NTUT_PDF_DOWNLOAD_STATE" && ev.origin === location.origin) {
-      pdfDownloadState = {
-        available: Boolean(data.available),
-        filename: typeof data.filename === "string" ? data.filename : "",
-        blobUrl: typeof data.blobUrl === "string" ? data.blobUrl : "",
-      };
-      postPdfStateToHeader();
-      return;
-    }
-
-    if (data.type === "NTUT_PDF_DOWNLOAD_SYNC" && ev.origin === location.origin) {
-      postPdfStateToHeader();
-      return;
-    }
-
-    if (data.type === "NTUT_PDF_DOWNLOAD" && ev.origin === location.origin) {
-      const sMain = document.getElementById("s_main");
-      if (sMain && sMain.contentWindow) {
-        sMain.contentWindow.postMessage(
-          { type: "NTUT_PDF_DOWNLOAD" },
-          location.origin,
-        );
       }
       return;
     }

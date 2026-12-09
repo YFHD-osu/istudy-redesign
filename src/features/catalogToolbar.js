@@ -10,8 +10,6 @@ const ICON_EXPAND_ALL =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>';
 const ICON_COLLAPSE_ALL =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>';
-const ICON_DOWNLOAD =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
 
 function initManifestToolbarBridge() {
   const getClassRoomFrameset = () => {
@@ -208,38 +206,9 @@ function initHeaderCourseinfoButtons() {
     ICON_EXPAND_ALL,
     () => sendAction("expandAll"),
   );
-  let currentPdfState = { available: false, filename: "", blobUrl: "" };
-  const pdfDlBtn = document.createElement("button");
-  pdfDlBtn.type = "button";
-  pdfDlBtn.id = "ntut-hdr-pdf-dl-btn";
-  pdfDlBtn.className = "ntut-hdr-pill-btn ntut-raw-btn";
-  pdfDlBtn.title = "下載 PDF";
-  pdfDlBtn.setAttribute("aria-label", "下載 PDF");
-  pdfDlBtn.hidden = true;
-  pdfDlBtn.innerHTML = `${ICON_DOWNLOAD}<span>下載 PDF</span>`;
-  pdfDlBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (currentPdfState.blobUrl) {
-      const a = document.createElement("a");
-      a.href = currentPdfState.blobUrl;
-      a.download = currentPdfState.filename || "PDF 文件.pdf";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      return;
-    }
-    try {
-      window.top.postMessage({ type: "NTUT_PDF_DOWNLOAD" }, location.origin);
-    } catch {
-      /* ignore */
-    }
-  });
 
   // id="minBtn" 放置在 .coursename 左邊，其他按鈕放在 .coursename 右邊
   leftWrap.insertBefore(minBtn, courseNameEl);
-  courseNameEl.insertAdjacentElement("afterend", pdfDlBtn);
   courseNameEl.insertAdjacentElement("afterend", expandBtn);
   courseNameEl.insertAdjacentElement("afterend", notebookBtn);
 
@@ -259,40 +228,15 @@ function initHeaderCourseinfoButtons() {
     expandBtn.innerHTML = isCollapsedAll ? ICON_EXPAND_ALL : ICON_COLLAPSE_ALL;
   };
 
-  const applyPdfDownloadState = (state) => {
-    const show = Boolean(state && state.available);
-    currentPdfState = show
-      ? {
-          available: true,
-          filename: typeof state.filename === "string" ? state.filename : "",
-          blobUrl: typeof state.blobUrl === "string" ? state.blobUrl : "",
-        }
-      : { available: false, filename: "", blobUrl: "" };
-    pdfDlBtn.hidden = !show;
-    if (!show) return;
-    const label = currentPdfState.filename
-      ? `下載 PDF：${currentPdfState.filename}`
-      : "下載 PDF";
-    pdfDlBtn.title = label;
-    pdfDlBtn.setAttribute("aria-label", label);
-  };
-
   window.addEventListener("message", (ev) => {
     if (ev.origin !== location.origin || !ev.data || typeof ev.data !== "object")
       return;
     if (ev.data.type === "NTUT_CATALOG_TOOLBAR_STATE") {
       applyToolbarState(ev.data);
-    } else if (ev.data.type === "NTUT_PDF_DOWNLOAD_STATE") {
-      applyPdfDownloadState(ev.data);
     }
   });
 
   sendAction("sync");
-  try {
-    window.top.postMessage({ type: "NTUT_PDF_DOWNLOAD_SYNC" }, location.origin);
-  } catch {
-    /* ignore */
-  }
 }
 
 export function setupCatalogToolbar() {

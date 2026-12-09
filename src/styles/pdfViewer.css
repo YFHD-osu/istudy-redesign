@@ -49,37 +49,3 @@ body {
 #ntut-pdf-app[data-invert="1"] .np-native-frame {
   filter: invert(0.9) hue-rotate(180deg);
 }
-.np-standalone-dl-btn {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 20;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  border: 1px solid #27272a;
-  background: rgba(24, 24, 27, 0.92);
-  color: #fafafa;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-}
-.np-standalone-dl-btn:hover {
-  background: #27272a;
-}
-.np-standalone-dl-btn svg {
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-#ntut-pdf-app[data-theme="light"] .np-standalone-dl-btn {
-  border-color: #e4e4e7;
-  background: rgba(255, 255, 255, 0.94);
-  color: #09090b;
-}
-#ntut-pdf-app[data-theme="light"] .np-standalone-dl-btn:hover {
-  background: #f4f4f5;
-}

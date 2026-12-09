@@ -4,9 +4,6 @@ import { getPrefs, onPrefsChange } from "../core/prefs.js";
 import { applyRootPaintShield, setupChildFrameVeil } from "../core/veil.js";
 import pdfViewerCss from "../styles/pdfViewer.css?raw";
 
-const ICON_DOWNLOAD =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
-
 function decodeHtmlEntities(str) {
   const s = String(str || "");
   if (!s.includes("&")) return s;
@@ -91,6 +88,125 @@ function readCurrentNodeTitleFromFrames() {
     }
   } catch {
     /* ignore cross-origin or detached frames */
+  }
+  return "";
+}
+
+function readCourseContextFromFrames() {
+  const ctx = {
+    schoolId: "10001",
+    courseId: "",
+    nodeHref: "",
+  };
+  try {
+    const topWin = uw.top || window.top;
+    if (!topWin || topWin === uw || topWin === window) return ctx;
+
+    const csid = Number(topWin.csid);
+    if (Number.isInteger(csid) && csid > 10000000) {
+      ctx.courseId = String(csid);
+    }
+
+    const catFrame = topWin.document.getElementById("s_catalog");
+    const ptWin = catFrame?.contentWindow?.frames?.pathtree;
+    if (ptWin && ptWin.identifierHref_obj) {
+      const curId =
+        ptWin.currIdentifier ||
+        ptWin.globalCurrentActivity ||
+        topWin.globalState?.CurrentActivity;
+      if (curId && typeof ptWin.identifierHref_obj[curId] === "string") {
+        ctx.nodeHref = ptWin.identifierHref_obj[curId];
+      }
+      for (const href of Object.values(ptWin.identifierHref_obj)) {
+        if (typeof href !== "string") continue;
+        const m = href.match(/\/base\/(\d+)\/course\/(\d+)\//i);
+        if (m) {
+          ctx.schoolId = m[1];
+          if (!ctx.courseId) ctx.courseId = m[2];
+          break;
+        }
+      }
+    }
+
+    if (!ctx.courseId) {
+      const sysWin = topWin.document.getElementById("moocSysbar")?.contentWindow;
+      const selVal = Number(sysWin?.document?.getElementById("selcourse")?.value);
+      if (Number.isInteger(selVal) && selVal > 10000000) {
+        ctx.courseId = String(selVal);
+      } else if (sysWin?.document) {
+        const cidLink = sysWin.document.querySelector('a[href*="cid="]');
+        const m = cidLink?.getAttribute("href")?.match(/[?&]cid=(\d+)/);
+        if (m) ctx.courseId = m[1];
+      }
+    }
+  } catch {
+    /* ignore cross-origin or detached frames */
+  }
+  return ctx;
+}
+
+function buildDirectPdfCandidates(pdfUrl) {
+  const candidates = [];
+  const addCandidate = (rawUrl) => {
+    if (!rawUrl) return;
+    try {
+      const u = new URL(rawUrl, location.href);
+      if (u.origin === location.origin && /\.pdf$/i.test(u.pathname)) {
+        const href = u.href;
+        if (!candidates.includes(href)) candidates.push(href);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const ctx = readCourseContextFromFrames();
+  if (ctx.nodeHref) {
+    addCandidate(ctx.nodeHref);
+  }
+
+  try {
+    const u = new URL(pdfUrl);
+    const idParam = (u.searchParams.get("id") || "").trim();
+    if (idParam && ctx.courseId) {
+      const normalized = idParam.replace(/^\/+/, "");
+      const encodedPath = normalized
+        .split("/")
+        .filter(Boolean)
+        .map((seg) => encodeURIComponent(seg))
+        .join("/");
+      if (encodedPath) {
+        addCandidate(
+          `${location.origin}/base/${ctx.schoolId}/course/${ctx.courseId}/content/${encodedPath}`,
+        );
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+
+  return candidates;
+}
+
+async function resolveDirectPdfUrl(pdfUrl, signal) {
+  const candidates = buildDirectPdfCandidates(pdfUrl);
+  for (const url of candidates) {
+    if (signal?.aborted) return "";
+    try {
+      const res = await fetch(url, {
+        method: "HEAD",
+        credentials: "include",
+        signal,
+      });
+      if (!res.ok) continue;
+      const ct = res.headers.get("content-type") || "";
+      const cd = res.headers.get("content-disposition") || "";
+      if (/application\/pdf/i.test(ct) && !/^\s*attachment\b/i.test(cd)) {
+        return url;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") throw err;
+    }
   }
   return "";
 }
@@ -223,7 +339,6 @@ export function initPdfViewer() {
     let prefs = getPrefs();
     let zenActive = false;
     let mountedFrame = null;
-    let standaloneDlBtn = null;
 
     document.body.innerHTML = "";
     document.body.className = "";
@@ -252,7 +367,7 @@ export function initPdfViewer() {
       status: document.getElementById("np-status"),
     };
 
-    const setLoadingProgress = (pct) => {
+    const setLoadingProgress = (pct, hold = true) => {
       const clamped = Math.max(0, Math.min(100, Math.round(pct)));
       if (els.status && els.status.isConnected) {
         els.status.textContent = `載入中 (${clamped}%) ...`;
@@ -260,7 +375,7 @@ export function initPdfViewer() {
       postTop({
         type: "NTUT_MAIN_LOADING_PROGRESS",
         percent: clamped,
-        hold: true,
+        hold,
       });
     };
 
@@ -273,6 +388,7 @@ export function initPdfViewer() {
     syncPrefsUi();
 
     let blobUrl = null;
+    let directPdfUrl = "";
 
     const refreshResolvedFileName = (candidateTitle) => {
       const nextTitle =
@@ -289,23 +405,12 @@ export function initPdfViewer() {
       if (mountedFrame) {
         mountedFrame.title = downloadFileName;
       }
-      if (standaloneDlBtn) {
-        standaloneDlBtn.title = `下載 PDF：${downloadFileName}`;
-      }
-      if (allowDownload && blobUrl) {
-        postTop({
-          type: "NTUT_PDF_DOWNLOAD_STATE",
-          available: true,
-          filename: downloadFileName,
-          blobUrl,
-        });
-      }
     };
 
     const triggerPdfDownload = () => {
       if (!allowDownload) return;
       refreshResolvedFileName();
-      const targetUrl = blobUrl || pdfUrl;
+      const targetUrl = directPdfUrl || blobUrl || pdfUrl;
       if (!targetUrl) return;
       const a = document.createElement("a");
       a.href = targetUrl;
@@ -328,8 +433,6 @@ export function initPdfViewer() {
         if (typeof ev.data.nodeTitle === "string" && ev.data.nodeTitle.trim()) {
           refreshResolvedFileName(ev.data.nodeTitle);
         }
-      } else if (ev.data.type === "NTUT_PDF_DOWNLOAD") {
-        triggerPdfDownload();
       }
     });
 
@@ -360,17 +463,11 @@ export function initPdfViewer() {
     });
 
     // ---- Step 5.3: Load PDF into Browser Native Viewer ----
-    // 透過 credentials 抓取並以 application/pdf Blob 載入，避免伺服器回傳 attachment 觸發直接下載
+    // 優先改以原站直連 PDF 路徑載入，讓瀏覽器原生檢視器下載時直接沿用原始檔名（避免 blob UUID 或 ebook.pdf）
     const controller = new AbortController();
 
     const cleanup = () => {
       controller.abort();
-      postTop({
-        type: "NTUT_PDF_DOWNLOAD_STATE",
-        available: false,
-        filename: "",
-        blobUrl: "",
-      });
       if (blobUrl) {
         URL.revokeObjectURL(blobUrl);
         blobUrl = null;
@@ -379,29 +476,13 @@ export function initPdfViewer() {
     window.addEventListener("pagehide", cleanup);
     window.addEventListener("beforeunload", cleanup);
 
-    const mountStandaloneDownloadBtn = () => {
-      if (!allowDownload || window.top !== window || standaloneDlBtn) return;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "np-standalone-dl-btn";
-      btn.className = "np-standalone-dl-btn";
-      btn.title = `下載 PDF：${downloadFileName}`;
-      btn.setAttribute("aria-label", `下載 PDF：${downloadFileName}`);
-      btn.innerHTML = `${ICON_DOWNLOAD}<span>下載 PDF</span>`;
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        triggerPdfDownload();
-      });
-      els.workspace.appendChild(btn);
-      standaloneDlBtn = btn;
-    };
-
     const mountNativeFrame = (srcUrl) => {
       const frame = document.createElement("iframe");
       frame.className = "np-native-frame";
       frame.title = downloadFileName;
       mountedFrame = frame;
 
+      const isRemoteUrl = !srcUrl.startsWith("blob:");
       let revealed = false;
       const revealFrame = () => {
         if (revealed) return;
@@ -413,20 +494,29 @@ export function initPdfViewer() {
 
       if (getPrefs().theme === "dark") {
         frame.style.opacity = "0";
-        frame.addEventListener("load", revealFrame, { once: true });
-        setTimeout(revealFrame, 600);
-      } else {
-        frame.addEventListener("load", revealFrame, { once: true });
-        setTimeout(revealFrame, 300);
       }
+      frame.addEventListener("load", revealFrame, { once: true });
+      setTimeout(
+        revealFrame,
+        isRemoteUrl ? 15000 : getPrefs().theme === "dark" ? 600 : 300,
+      );
 
       frame.src = srcUrl.includes("#") ? srcUrl : `${srcUrl}#view=FitH`;
       els.workspace.appendChild(frame);
-      mountStandaloneDownloadBtn();
     };
 
     try {
       setLoadingProgress(30);
+      directPdfUrl = await resolveDirectPdfUrl(pdfUrl, controller.signal);
+      if (controller.signal.aborted) return;
+
+      if (directPdfUrl) {
+        refreshResolvedFileName();
+        setLoadingProgress(55, false);
+        mountNativeFrame(directPdfUrl);
+        return;
+      }
+
       const res = await fetch(pdfUrl, {
         credentials: "include",
         signal: controller.signal,
@@ -496,15 +586,6 @@ export function initPdfViewer() {
       blobUrl = URL.createObjectURL(pdfBlob);
 
       refreshResolvedFileName();
-      if (allowDownload) {
-        postTop({
-          type: "NTUT_PDF_DOWNLOAD_STATE",
-          available: true,
-          filename: downloadFileName,
-          blobUrl,
-        });
-      }
-
       mountNativeFrame(blobUrl);
     } catch (err) {
       if (err && err.name === "AbortError") return;
@@ -518,12 +599,6 @@ export function initPdfViewer() {
         /* ignore */
       }
       postTop({ type: "NTUT_MAIN_LOADING_DONE" });
-      postTop({
-        type: "NTUT_PDF_DOWNLOAD_STATE",
-        available: false,
-        filename: "",
-        blobUrl: "",
-      });
       renderFallbackError(
         "PDF 載入失敗：" + (err && err.message ? err.message : String(err)),
       );
